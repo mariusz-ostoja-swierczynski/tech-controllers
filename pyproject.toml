@@ -56,7 +56,7 @@ dependencies = [
   "home-assistant-bluetooth==2.0.0",
   "home-assistant-frontend==20260930.2",
   "home-assistant-intents==2026.10.6",
-  "homeassistant==2026.11.0",
+  "homeassistant==2026.12.0",
   "ifaddr==0.2.0",
   "infrared-protocols==10.1.0",
   "Jinja2==3.1.6",
@@ -97,7 +97,10 @@ dependencies = [
   # (default_config plus cast), pinned to the versions Home Assistant
   # 2026.11.0's integration manifests declare. `uv sync` prunes anything not
   # listed here, and the pruned component then fails to import on the next
-  # Home Assistant start, so these have to be explicit.
+  # Home Assistant start, so these have to be explicit. This set and uv.lock
+  # are refreshed together once Home Assistant 2026.12.0 is on PyPI; what the
+  # 2026.12 minimum changes on its own is the two pins below, because the
+  # coordinator imports UpdateFailedUnreachable, which 2026.11 does not ship.
   "aiodhcpwatcher==1.2.7",
   "aiodiscover==3.3.2",
   "aiohasupervisor==0.6.0",
@@ -186,7 +189,7 @@ test = [
   "respx==0.23.1",
   "syrupy==6.1.1",
   "tqdm==4.70.1",
-  "pytest-homeassistant==2026.11.0",
+  "pytest-homeassistant==2026.12.0",
 ]
 
 [tool.setuptools.packages.find]

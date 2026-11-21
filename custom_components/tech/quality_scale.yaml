@@ -156,10 +156,14 @@ rules:
   log_when_unavailable:
     status: done
     comment: >-
-      The coordinator raises UpdateFailed and adds no logging of its own: Home
-      Assistant's coordinator logs the failure once when the controller stops
-      answering and the recovery once when it answers again. tests_ha asserts
-      exactly one line of each over three failed polls.
+      The coordinator adds no logging of its own: Home Assistant's coordinator
+      logs the failure once when the controller stops answering and the
+      recovery once when it answers again. A controller that cannot be reached
+      at all -- a connection error or a timeout -- is raised as
+      UpdateFailedUnreachable, so that first line is logged at info level,
+      which is what the rule asks for; an API that answers with an error keeps
+      the error-level line. tests_ha asserts exactly one line of each over
+      three failed polls.
   parallel_updates:
     status: done
     comment: >-
