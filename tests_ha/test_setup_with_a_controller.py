@@ -39,7 +39,7 @@ _EXPECTED = {
         "button": 13,
         "number": 78,
         "select": 19,
-        "sensor": 17,
+        "sensor": 18,  # Includes one configured installer-menu curve.
         "switch": 28,
     },
     "kolton_st5305": {
@@ -47,7 +47,7 @@ _EXPECTED = {
         "button": 8,
         "number": 130,
         "select": 14,
-        "sensor": 61,
+        "sensor": 62,
         "switch": 28,
     },
     # The L-12 reports schedules, so each of its five zones also gets the
@@ -89,7 +89,7 @@ _EXPECTED = {
         "button": 18,
         "number": 112,
         "select": 27,
-        "sensor": 12,
+        "sensor": 14,  # Includes two configured installer-menu curves.
         "switch": 38,
     },
     "st534g_user": {"binary_sensor": 3, "sensor": 4},
