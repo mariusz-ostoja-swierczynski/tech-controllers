@@ -32,7 +32,7 @@ def _item() -> dict[str, Any]:
     "change",
     [
         {"type": 1},
-        {"menuType": "MI"},
+        {"menuType": "MS"},
         {"access": False},
         {"duringChange": "t"},
         {"duringChange": 0},
@@ -77,6 +77,15 @@ def test_accept_equal_bounds() -> None:
     for point in item["params"]["points"]:
         point["value"] = 40
     assert weather_curve(item) is not None
+
+
+def test_reject_unused_valve_with_zero_bounds() -> None:
+    """Skip the all-zero placeholder reported for unused installer valves."""
+    item = {**_item(), "menuType": "MI"}
+    item["params"].update(min=0, max=0)
+    for point in item["params"]["points"]:
+        point["value"] = 0
+    assert weather_curve(item) is None
 
 
 @pytest.mark.parametrize(
@@ -154,3 +163,105 @@ async def test_weather_curve_entity(
     await hass.async_block_till_done()
     state = hass.states.get(row.entity_id)
     assert state is None or state.state == "unavailable"
+    assert [
+        current.unique_id
+        for current in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if current.unique_id.endswith("_weather_curve")
+    ] == [row.unique_id]
+
+
+async def test_installer_curves_use_valve_names(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Expose installer-only curves with distinct valve names and current data."""
+    user_items: list[dict[str, Any]] = []
+    installer_items: list[dict[str, Any]] = []
+    for curve_id, valve_id in ((2217, 1), (2317, 2), (2417, 3)):
+        group_id = curve_id + 10_000
+        curve = {
+            **_item(),
+            "id": curve_id,
+            "menuType": "MI",
+            "parentId": group_id,
+            "txtId": 342,
+        }
+        if valve_id == 3:
+            # The ST-9724 reports all-zero points for valves that are unused.
+            for point in curve["params"]["points"]:
+                point["value"] = 0
+        installer_items.extend(
+            [
+                {
+                    "id": valve_id,
+                    "parentId": 0,
+                    "menuType": "MI",
+                    "type": 0,
+                    "txtId": 100 + valve_id,
+                },
+                {
+                    "id": group_id,
+                    "parentId": valve_id,
+                    "menuType": "MI",
+                    "type": 0,
+                    "txtId": 343,
+                },
+                curve,
+            ]
+        )
+
+    async def get(_self: Tech, path: str) -> dict[str, Any]:
+        if path.startswith("i18n/"):
+            return {
+                "data": {
+                    "101": "Built-in valve 1",
+                    "102": "Built-in valve 2",
+                    "103": "Additional valve 1",
+                    "342": "Heating curve",
+                    "343": "Weather control",
+                }
+            }
+        if path.endswith("/menu/MU/"):
+            return {**EMPTY_MENU, "data": {"elements": user_items}}
+        if path.endswith("/menu/MI/"):
+            return {**EMPTY_MENU, "data": {"elements": installer_items}}
+        if "/menu/" in path:
+            return EMPTY_MENU
+        return {"zones": {"elements": []}, "tiles": []}
+
+    monkeypatch.setattr(Tech, "get", get)
+    entry = entry_for("Synthetic")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    registry = er.async_get(hass)
+    curves = sorted(
+        (
+            row
+            for row in er.async_entries_for_config_entry(registry, entry.entry_id)
+            if row.unique_id.endswith("_weather_curve")
+        ),
+        key=lambda row: row.unique_id,
+    )
+    assert len(curves) == 2
+    for valve_id, row in enumerate(curves, 1):
+        state = hass.states.get(row.entity_id)
+        assert state.state == "4"
+        assert state.name.endswith(
+            f"Built-in valve {valve_id} - Weather control - Heating curve"
+        )
+        assert state.attributes["points"][0] == {
+            "outdoor_temperature": -20,
+            "target_temperature": 51,
+        }
+
+    user_items.append(_item())
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert all(hass.states.get(row.entity_id).state == "unavailable" for row in curves)
+    (user_curve,) = [
+        row
+        for row in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if row.unique_id.endswith("_MU_101_weather_curve")
+    ]
+    assert hass.states.get(user_curve.entity_id).state == "4"

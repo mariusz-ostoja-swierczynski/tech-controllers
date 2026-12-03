@@ -128,7 +128,12 @@ from .schedules import (
     zone_schedule_attributes,
     zone_schedule_info,
 )
-from .weather_curve import WeatherCurveSensor, weather_curve
+from .weather_curve import (
+    WeatherCurveSensor,
+    weather_curve,
+    weather_curve_menu,
+    weather_curve_name,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -192,10 +197,12 @@ async def async_setup_entry(
 
         menus = coordinator.data.get("menus") or {}
         reported_menus = coordinator.data.get("reported", {}).get("menus", ())
+        curve_menu = weather_curve_menu(menus)
         curves = {
             key: menus[key]
             for key in reported_menus
-            if weather_curve(menus[key]) is not None
+            if menus[key].get("menuType") == curve_menu
+            and weather_curve(menus[key]) is not None
         }
         curve_entities = []
         if curves:
@@ -205,7 +212,7 @@ async def async_setup_entry(
                     coordinator,
                     config_entry,
                     key,
-                    assets.menu_entity_name(item, groups, coordinator.translations),
+                    weather_curve_name(item, menus, groups, coordinator.translations),
                 )
                 for key, item in curves.items()
             ]

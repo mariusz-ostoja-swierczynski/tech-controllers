@@ -1,4 +1,4 @@
-"""Read-only heating curves reported by the user menu."""
+"""Read-only heating curves reported by controller menus."""
 
 from __future__ import annotations
 
@@ -9,20 +9,54 @@ from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONTROLLER, UDID
+from . import assets
+from .const import CONTROLLER, MENU_TYPE_INSTALLER, MENU_TYPE_USER, UDID
 from .coordinator import TechConfigEntry, TechCoordinator
 from .entity import ReportedEntity, controller_device_info
 
-# The installer menu can report the same curves under different ids.
 WEATHER_CURVE_TYPE = 30
 OUTDOOR_POINTS = {-20, -10, 0, 10}
+
+
+def weather_curve_menu(menus: dict[str, dict[str, Any]]) -> str:
+    """Prefer known user-menu curves, even if the latest poll omits them.
+
+    Some controllers mirror curves in both menus with different item IDs.
+    Consulting the accumulated menu cache prevents a missing user-menu
+    response from registering a second set of entities.
+    """
+    return (
+        MENU_TYPE_USER
+        if any(
+            item.get("type") == WEATHER_CURVE_TYPE
+            and item.get("menuType") == MENU_TYPE_USER
+            for item in menus.values()
+        )
+        else MENU_TYPE_INSTALLER
+    )
+
+
+def weather_curve_name(
+    item: dict[str, Any],
+    menus: dict[str, dict[str, Any]],
+    group_names: dict[tuple[str, int], str],
+    translations: assets.Translations,
+) -> str:
+    """Include the valve group above the weather-control group when present."""
+    menu_type = item["menuType"]
+    parent_id = item.get("parentId")
+    parent = menus.get(f"{menu_type}_{parent_id}", {})
+    valve_id = parent.get("parentId")
+    valve_name = group_names.get((menu_type, valve_id), "") if valve_id else ""
+    prefix = f"{valve_name} - " if valve_name else ""
+    return assets.menu_entity_name(item, group_names, translations, prefix)
 
 
 def weather_curve(item: dict[str, Any]) -> dict[str, Any] | None:
     """Decode the four degree-Celsius points of the observed menu format."""
     if (
         item.get("type") != WEATHER_CURVE_TYPE
-        or item.get("menuType") != "MU"
+        or item.get("menuType") not in (MENU_TYPE_USER, MENU_TYPE_INSTALLER)
         or item.get("access") is not True
     ):
         return None
@@ -37,6 +71,8 @@ def weather_curve(item: dict[str, Any]) -> dict[str, Any] | None:
         type(low) is not int
         or type(high) is not int
         or low > high
+        # The ST-491 and ST-581 report zero bounds for unused valves.
+        or low == high == 0
         or not isinstance(points, list)
         or len(points) != len(OUTDOOR_POINTS)
     ):
@@ -98,11 +134,18 @@ class WeatherCurveSensor(
         return controller_device_info(self._entry)
 
     def _curve(self) -> dict[str, Any] | None:
-        """Break the link to the accumulated cache when a poll omits the item."""
+        """Decode only a currently reported curve from the preferred menu."""
         data = self.coordinator.data
         if self._key not in data["reported"]["menus"]:
             return None
-        return weather_curve(data["menus"][self._key])
+        menus = data["menus"]
+        item = menus[self._key]
+        if (
+            item.get("menuType") == MENU_TYPE_INSTALLER
+            and weather_curve_menu(menus) != MENU_TYPE_INSTALLER
+        ):
+            return None
+        return weather_curve(item)
 
     @property
     def available(self) -> bool:
