@@ -72,6 +72,7 @@ from .const import (
     CURRENT_STATE,
     DOMAIN,
     EVENTS,
+    FLAME_BRIGHTNESS_FACTOR,
     FLOOR_PUMP,
     LOW_BATTERY,
     LOW_SIGNAL,
@@ -89,8 +90,10 @@ from .const import (
     SIGNAL_STRENGTH,
     TEMP_TOO_HIGH,
     TEMP_TOO_LOW,
+    TXT_ID_FLAME_BRIGHTNESS,
     TYPE_DISINFECTION,
     TYPE_FAN,
+    TYPE_FIRE_SENSOR,
     TYPE_FUEL_SUPPLY,
     TYPE_MIXING_VALVE,
     TYPE_OPEN_THERM,
@@ -683,8 +686,25 @@ def _build_widget_tile(
     return entities
 
 
+def _build_fire_sensor_tile(
+    tile: dict[str, Any],
+    coordinator: TechCoordinator,
+    config_entry: TechConfigEntry,
+) -> list[CoordinatorEntity[TechCoordinator]]:
+    """Create the flame-brightness sensor for a fire-sensor tile.
+
+    The tile's on/off state is published by the binary sensor platform; this
+    adds the brightness reading next to it, but only for a tile that actually
+    carries ``value`` so a controller without one gets no empty entity.
+    """
+    if VALUE not in tile.get(CONF_PARAMS, {}):
+        return []
+    return [TileFlameBrightnessSensor(tile, coordinator, config_entry)]
+
+
 _TILE_ENTITY_BUILDERS: dict[int, TileBuilder] = {
     TYPE_TEMPERATURE: _build_temperature_tile,
+    TYPE_FIRE_SENSOR: _build_fire_sensor_tile,
     TYPE_WIDGET: _build_widget_tile,
     TYPE_FAN: lambda tile, coordinator, config_entry: [
         TileFanSensor(tile, coordinator, config_entry)
@@ -1690,6 +1710,46 @@ class TileDisinfectionSensor(TileSensor, SensorEntity):
     def get_state(self, device: dict[str, Any]) -> Any:
         """Get the state of the device."""
         return device[CONF_PARAMS].get("percentage", 0)
+
+
+class TileFlameBrightnessSensor(_StateAvailability, TileSensor, SensorEntity):
+    """Flame brightness reported by a TYPE_FIRE_SENSOR tile.
+
+    The raw ``params.value`` is multiplied by :data:`FLAME_BRIGHTNESS_FACTOR`
+    so the entity shows the same number as the eModul tile. ``workingStatus``
+    is not used to hide the reading: on this tile it is the flame-detected
+    flag (published by the binary sensor), not an "input connected" flag.
+    """
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_icon = "mdi:fire"
+
+    def __init__(
+        self,
+        device: dict[str, Any],
+        coordinator: TechCoordinator,
+        config_entry: TechConfigEntry,
+    ) -> None:
+        """Initialise the sensor and name it with eModul's own label."""
+        TileSensor.__init__(self, device, coordinator, config_entry)
+        self._name = coordinator.translations.get_text(TXT_ID_FLAME_BRIGHTNESS)
+
+    @property
+    def unique_id(self) -> str:
+        """Return a unique ID."""
+        return f"{self._unique_id}_tile_flame_brightness"
+
+    @property
+    def name(self) -> str | UndefinedType | None:
+        """Return the name of the sensor."""
+        return self._name
+
+    def get_state(self, device: dict[str, Any]) -> Any:
+        """Return the brightness on eModul's scale, or ``None`` if unusable."""
+        raw = valid_number(device[CONF_PARAMS].get(VALUE))
+        if raw is None:
+            return None
+        return raw * FLAME_BRIGHTNESS_FACTOR
 
 
 class TileValveSensor(TileSensor, SensorEntity):
