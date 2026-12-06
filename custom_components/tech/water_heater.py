@@ -77,7 +77,7 @@ class TechDhwWaterHeater(
     _attr_has_entity_name = True
     _attr_name = None
     _attr_translation_key = "dhw_heat_pump"
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_supported_features = (
         WaterHeaterEntityFeature.TARGET_TEMPERATURE
         | WaterHeaterEntityFeature.OPERATION_MODE
@@ -148,7 +148,7 @@ class TechDhwWaterHeater(
     # -- state ------------------------------------------------------------
 
     @property
-    def current_temperature(self) -> float | None:
+    def native_current_temperature(self) -> float | None:
         """Return the tank temperature."""
         tiles = (self.coordinator.data or {}).get("tiles") or {}
         tile = tiles.get(self._found.tank_tile_id) or tiles.get(
@@ -161,24 +161,26 @@ class TechDhwWaterHeater(
         return value / 10
 
     @property
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         """Return the tank setpoint."""
         key = self._found.setpoint_key
         return self._scale(key, self._raw(key))
 
+    def _limit(self, bound: str, default: float) -> float:
+        key = self._found.setpoint_key
+        raw = ((self._item(key) or {}).get("params") or {}).get(bound)
+        value = self._scale(key, raw)
+        return default if value is None else value
+
     @property
     def min_temp(self) -> float:
         """Return the lowest setpoint the controller accepts."""
-        key = self._found.setpoint_key
-        raw = ((self._item(key) or {}).get("params") or {}).get("min")
-        return self._scale(key, raw) or 30.0
+        return self._limit("min", 30.0)
 
     @property
     def max_temp(self) -> float:
         """Return the highest setpoint the controller accepts."""
-        key = self._found.setpoint_key
-        raw = ((self._item(key) or {}).get("params") or {}).get("max")
-        return self._scale(key, raw) or 65.0
+        return self._limit("max", 65.0)
 
     @property
     def target_temperature_step(self) -> float:
@@ -246,10 +248,9 @@ class TechDhwWaterHeater(
         if temperature is None:
             return
         key = self._found.setpoint_key
-        if not self.min_temp <= temperature <= self.max_temp:
-            raise ServiceValidationError(
-                f"{temperature} °C is outside {self.min_temp}-{self.max_temp} °C"
-            )
+        low, high = self._limit("min", 30.0), self._limit("max", 65.0)
+        if not low <= temperature <= high:
+            raise ServiceValidationError(f"{temperature} °C is outside {low}-{high} °C")
         raw = round(temperature * 10) if self._tenths(key) else round(temperature)
         await self._write(key, raw)
         self.async_write_ha_state()
