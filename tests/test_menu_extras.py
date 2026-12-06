@@ -116,3 +116,30 @@ def test_data_tables() -> None:
     hours = menu_extras.table_cells(tables["MU_13086"])
     assert [c.label_txt_id for c in hours] == [2584, 1383, 3065, 1042, 575, 1323]
     assert hours[1].value == 5843
+
+
+def _tiles() -> dict[int, dict]:
+    raw = json.loads(
+        (_ROOT / "tests" / "fixtures" / "st534g_user" / "module.json").read_text()
+    )
+    return {tile["id"]: tile for tile in raw["tiles"]}
+
+
+def test_find_dhw_heat_pump() -> None:
+    """The ST-53.4G tank, setpoint, mode and stand-by are found."""
+    found = menu_extras.find_dhw_heat_pump(_tiles(), _menus())
+    assert found == menu_extras.DhwHeatPump(10546, "MU_10589", "MU_10541", "MU_10544")
+
+
+def test_find_dhw_heat_pump_ignores_boiler_mode_menus() -> None:
+    """A mode menu labelled 820 with other options is not a heat pump."""
+    menus = _menus()
+    menus["MU_10541"]["params"]["options"] = [{"value": 0}, {"value": 3}]
+    assert menu_extras.find_dhw_heat_pump(_tiles(), menus) is None
+
+
+def test_find_dhw_heat_pump_needs_the_setpoint() -> None:
+    """Without the tank setpoint there is no water heater."""
+    menus = _menus()
+    del menus["MU_10589"]
+    assert menu_extras.find_dhw_heat_pump(_tiles(), menus) is None

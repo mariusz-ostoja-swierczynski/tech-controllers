@@ -227,6 +227,17 @@
       "zone_schedule_select": {
         "name": "Schedule"
       }
+    },
+    "water_heater": {
+      "dhw_heat_pump": {
+        "state": {
+          "off": "Off",
+          "heat_pump": "Heat pump (Normal)",
+          "performance": "Heat pump + heater (Party)",
+          "electric": "Heater",
+          "legionella": "Legionella"
+        }
+      }
     }
   },
   "selector": {

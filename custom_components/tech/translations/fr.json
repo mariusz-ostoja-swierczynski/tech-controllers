@@ -226,6 +226,17 @@
             "zone_schedule_select": {
                 "name": "Programmation"
             }
+        },
+        "water_heater": {
+            "dhw_heat_pump": {
+                "state": {
+                    "off": "Off",
+                    "heat_pump": "Heat pump (Normal)",
+                    "performance": "Heat pump + heater (Party)",
+                    "electric": "Heater",
+                    "legionella": "Legionella"
+                }
+            }
         }
     },
     "title": "Contrôleurs Tech",

@@ -226,6 +226,17 @@
       "zone_schedule_select": {
         "name": "Harmonogram"
       }
+    },
+    "water_heater": {
+      "dhw_heat_pump": {
+        "state": {
+          "off": "Czuwanie",
+          "heat_pump": "Pompa ciepła (Normalny)",
+          "performance": "Pompa + grzałka (Party)",
+          "electric": "Grzałka",
+          "legionella": "Legionella"
+        }
+      }
     }
   },
   "title": "Tech Sterowniki",

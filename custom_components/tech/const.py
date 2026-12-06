@@ -97,6 +97,7 @@ PLATFORMS = [
     Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
+    Platform.WATER_HEATER,
 ]
 
 # Coordinator polling cadence. The eModul cloud rate-limits aggressive
@@ -585,6 +586,13 @@ MENU_ITEM_TYPE_CHOICE = {11, 111, 112}
 MENU_ITEM_TYPE_CHECKBOX = 15
 MENU_ITEM_TYPE_DIALOGUE = 20
 MENU_ITEM_TYPE_UNIVERSAL_VALUE = 106
+
+# Menu value items whose label (txtId) is a temperature setting. The menu
+# payload carries no unit, so without this a setpoint is a bare number box.
+# Only labels that name a temperature and nothing else are listed: 2835 "Tank
+# set. temp.", 6819 "PV set temperature", 2832 "Anti-freeze threshold" (all
+# ST-53.4G, Galmet hot-water heat pumps).
+MENU_TEMPERATURE_TXT_IDS: Final = frozenset({2832, 2835, 6819})
 
 # A DIALOGUE item carries a sub-type in ``params.type``, and the value that
 # confirms it depends on that sub-type -- not on the item. The eModul app's

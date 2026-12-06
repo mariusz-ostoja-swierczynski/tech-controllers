@@ -276,3 +276,80 @@ def find_data_tables(
 def label_for(txt_id: int, get_text: Callable[[int], str], fallback: str) -> str:
     """Return the translated label of ``txt_id``, or ``fallback`` without one."""
     return get_text(txt_id) if txt_id else fallback
+
+
+# ---------------------------------------------------------------------------
+# Hot-water heat pump (ST-53.4G)
+# ---------------------------------------------------------------------------
+
+# Labels (txtId) that together identify a hot-water heat pump controller.
+DHW_TANK_TEMP_TILE_TXT_ID = 2438  # tile "Tank temp."
+DHW_SETPOINT_TXT_ID = 2835  # menu "Tank set. temp."
+DHW_MODE_TXT_ID = 820  # menu "Operating modes"
+DHW_STANDBY_TXT_ID = 233  # menu "Stand-by"
+# Mode option values of the ST-53.4G: Normal (compressor), Party (compressor
+# and heater), Legionella, Heater. 820 also labels the mode menu of boiler
+# controllers, whose options differ, so the values are part of the match.
+DHW_MODE_VALUES = frozenset({1, 2, 5, 10})
+MENU_VALUE_TYPES = frozenset({1, 2, 3, 4, 5})
+MENU_CHOICE_TYPES = frozenset({11, 111, 112})
+MENU_ON_OFF_TYPE = 10
+
+
+@dataclass(frozen=True)
+class DhwHeatPump:
+    """Where a hot-water heat pump keeps its tank, setpoint, mode and stand-by."""
+
+    tank_tile_id: int
+    setpoint_key: str
+    mode_key: str
+    standby_key: str | None
+
+
+def _txt_id(entry: Mapping[str, Any]) -> Any:
+    params = entry.get("params")
+    if isinstance(params, Mapping) and params.get("txtId") not in (None, 0):
+        return params.get("txtId")
+    return entry.get("txtId")
+
+
+def find_dhw_heat_pump(
+    tiles: Mapping[Any, Mapping[str, Any]],
+    menus: Mapping[str, Mapping[str, Any]],
+) -> DhwHeatPump | None:
+    """Return the hot-water heat pump a payload describes, or ``None``.
+
+    All three of the tank temperature tile, the tank setpoint and a mode menu
+    with exactly the ST-53.4G modes must be there; stand-by is optional.
+    """
+    tank = next(
+        (
+            tile.get("id", tile_id)
+            for tile_id, tile in tiles.items()
+            if tile.get("type") == 1 and _txt_id(tile) == DHW_TANK_TEMP_TILE_TXT_ID
+        ),
+        None,
+    )
+
+    def menu_key(types: frozenset[int], txt_id: int) -> str | None:
+        return next(
+            (
+                key
+                for key, item in menus.items()
+                if item.get("type") in types
+                and item.get("access")
+                and item.get("txtId") == txt_id
+            ),
+            None,
+        )
+
+    setpoint = menu_key(MENU_VALUE_TYPES, DHW_SETPOINT_TXT_ID)
+    mode = menu_key(MENU_CHOICE_TYPES, DHW_MODE_TXT_ID)
+    if tank is None or setpoint is None or mode is None:
+        return None
+    options = (menus[mode].get("params") or {}).get("options") or []
+    values = {o.get("value") for o in options if isinstance(o, Mapping)}
+    if not values or not values <= DHW_MODE_VALUES or 1 not in values:
+        return None
+    standby = menu_key(frozenset({MENU_ON_OFF_TYPE}), DHW_STANDBY_TXT_ID)
+    return DhwHeatPump(int(tank), setpoint, mode, standby)
