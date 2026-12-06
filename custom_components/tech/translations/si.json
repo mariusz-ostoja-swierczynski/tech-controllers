@@ -148,6 +148,20 @@
                     "description": "0 ohranja temperaturo do spremembe; 1-1440 jo omeji na toliko minut."
                 }
             }
+        },
+        "set_weekly_schedule": {
+            "name": "Set weekly schedule",
+            "description": "Sets the on periods of a weekly on/off schedule from the controller menu for the chosen days.",
+            "fields": {
+                "days": {
+                    "name": "Days",
+                    "description": "Weekdays to change."
+                },
+                "periods": {
+                    "name": "Periods",
+                    "description": "On periods as HH:MM-HH:MM on whole hours. An empty list switches the days off."
+                }
+            }
         }
     },
     "entity": {
@@ -185,10 +199,10 @@
             "zone_schedule_entity": {
                 "name": "Urnik",
                 "state": {
-                  "constant-temp": "Konstantna temperatura",
-                  "global-schedule": "Globalni urnik",
-                  "local-schedule": "Lokalni urnik",
-                  "time-limit": "Časovna omejitev"
+                    "constant-temp": "Konstantna temperatura",
+                    "global-schedule": "Globalni urnik",
+                    "local-schedule": "Lokalni urnik",
+                    "time-limit": "Časovna omejitev"
                 }
             },
             "local_schedule_entity": {
@@ -214,5 +228,18 @@
             }
         }
     },
-    "title": "Tech Controllers"
+    "title": "Tech Controllers",
+    "selector": {
+        "weekday": {
+            "options": {
+                "monday": "Monday",
+                "tuesday": "Tuesday",
+                "wednesday": "Wednesday",
+                "thursday": "Thursday",
+                "friday": "Friday",
+                "saturday": "Saturday",
+                "sunday": "Sunday"
+            }
+        }
+    }
 }

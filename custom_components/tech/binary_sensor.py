@@ -44,6 +44,7 @@ from homeassistant.components.sensor.const import SensorDeviceClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PARAMS, CONF_TYPE, PERCENTAGE, EntityCategory
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import UndefinedType
@@ -65,6 +66,11 @@ from .const import (
 )
 from .coordinator import TechConfigEntry, TechCoordinator
 from .entity import TileEntity, add_later, controller_device_info
+from .menu_extra_entities import (
+    SERVICE_SET_WEEKLY_SCHEDULE,
+    SET_WEEKLY_SCHEDULE_SCHEMA,
+    build_weekly_schedule_entities,
+)
 from .schedules import schedule_problem
 
 _LOGGER = logging.getLogger(__name__)
@@ -118,7 +124,9 @@ def _is_contact_widget(widget: dict[str, Any], sibling: dict[str, Any] | None) -
     is an invisible value rather than a contact. Both modules have to agree on
     which widgets they own, or a widget is claimed twice or not at all.
     """
-    return _is_contact_marker(widget) and (sibling is None or _is_contact_marker(sibling))
+    return _is_contact_marker(widget) and (
+        sibling is None or _is_contact_marker(sibling)
+    )
 
 
 def _widget_txt_id(
@@ -132,9 +140,7 @@ def _widget_txt_id(
     return cast("int", widget.get("txtId") or (sibling or {}).get("txtId", 0))
 
 
-def _is_flag_widget(
-    widget: dict[str, Any], sibling: dict[str, Any] | None
-) -> bool:
+def _is_flag_widget(widget: dict[str, Any], sibling: dict[str, Any] | None) -> bool:
     """Return ``True`` for enable/disable widgets (API value type 28).
 
     The API documents value type 28 as "Enabled / Disabled - [1/0]", which is a
@@ -250,9 +256,19 @@ async def async_setup_entry(
         if isinstance(schedule_data, dict) and schedule_data.get("supported"):
             entities.append(ScheduleProblemSensor(coordinator, config_entry))
 
+        # Weekly on/off schedules held in the controller's menu (hot water,
+        # circulation pump, legionella on the ST-53.4G).
+        entities.extend(build_weekly_schedule_entities(coordinator, config_entry))
+
         return entities
 
     add_later(config_entry, coordinator, async_add_entities, _build)
+
+    entity_platform.async_get_current_platform().async_register_entity_service(
+        SERVICE_SET_WEEKLY_SCHEDULE,
+        SET_WEEKLY_SCHEDULE_SCHEMA,
+        "async_set_weekly_schedule",
+    )
 
 
 class TileBinarySensor(TileEntity, BinarySensorEntity):

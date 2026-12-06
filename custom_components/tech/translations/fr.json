@@ -148,6 +148,20 @@
                     "description": "0 maintient la température jusqu'à modification ; 1-1440 la limite à ce nombre de minutes."
                 }
             }
+        },
+        "set_weekly_schedule": {
+            "name": "Set weekly schedule",
+            "description": "Sets the on periods of a weekly on/off schedule from the controller menu for the chosen days.",
+            "fields": {
+                "days": {
+                    "name": "Days",
+                    "description": "Weekdays to change."
+                },
+                "periods": {
+                    "name": "Periods",
+                    "description": "On periods as HH:MM-HH:MM on whole hours. An empty list switches the days off."
+                }
+            }
         }
     },
     "entity": {
@@ -185,10 +199,10 @@
             "zone_schedule_entity": {
                 "name": "Programmation",
                 "state": {
-                  "constant-temp": "Température constante",
-                  "global-schedule": "Programmation globale",
-                  "local-schedule": "Programmation locale",
-                  "time-limit": "Limite de temps"
+                    "constant-temp": "Température constante",
+                    "global-schedule": "Programmation globale",
+                    "local-schedule": "Programmation locale",
+                    "time-limit": "Limite de temps"
                 }
             },
             "local_schedule_entity": {
@@ -214,5 +228,18 @@
             }
         }
     },
-    "title": "Contrôleurs Tech"
+    "title": "Contrôleurs Tech",
+    "selector": {
+        "weekday": {
+            "options": {
+                "monday": "Monday",
+                "tuesday": "Tuesday",
+                "wednesday": "Wednesday",
+                "thursday": "Thursday",
+                "friday": "Friday",
+                "saturday": "Saturday",
+                "sunday": "Sunday"
+            }
+        }
+    }
 }

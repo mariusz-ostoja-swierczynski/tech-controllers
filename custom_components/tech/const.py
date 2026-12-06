@@ -515,6 +515,18 @@ MENU_TYPES = [
 # ``params.password`` is placeholder text rather than a credential.
 MENU_ROOT_ELEMENT_ID = 0
 
+# Menu trees are settings, not readings: they change when someone edits them,
+# not on their own. Fetching all four on every 60 s poll is four extra cloud
+# calls a minute per controller, and any one of them timing out used to fail
+# the whole poll -- tiles included. The trees are therefore refreshed on their
+# own, slower cadence, and straight after a write (until the controller stops
+# reporting the item as ``duringChange``).
+MENU_REFRESH_INTERVAL: Final = 300
+# A tree the account may not read (it answers with a message and no elements,
+# e.g. the manufacturer tree on consumer accounts) is asked again only this
+# often, instead of on every menu refresh.
+MENU_REFUSED_RETRY_INTERVAL: Final = 3600
+
 # The API's answer to a menu code it will not accept: "Invalid parameter pin",
 # on the read path as well as the write one.
 MENU_PIN_REJECTION_STATUS = 422

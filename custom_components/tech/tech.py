@@ -9,7 +9,7 @@ import re
 import time
 from typing import TYPE_CHECKING, Any, cast
 
-from aiohttp import ClientTimeout
+from aiohttp import ClientError, ClientTimeout
 
 if TYPE_CHECKING:  # pragma: no cover - imported for type checking only
     from aiohttp import ClientResponse, ClientSession
@@ -19,6 +19,8 @@ else:  # pragma: no cover
 from .const import (
     API_TIMEOUT,
     MENU_PIN_REJECTION_STATUS,
+    MENU_REFRESH_INTERVAL,
+    MENU_REFUSED_RETRY_INTERVAL,
     MENU_ROOT_ELEMENT_ID,
     MENU_TYPES,
     MODULE_DATA_CACHE_TTL,
@@ -213,6 +215,34 @@ class Tech:
         # parallel) so they coalesce onto a single fetch instead of stampeding.
         self.update_lock = asyncio.Lock()
         self.modules: dict[str, dict[str, Any]] = {}
+        # Per-controller bookkeeping for the menu trees, which are refreshed on
+        # their own cadence (see MENU_REFRESH_INTERVAL): when they were last
+        # fetched, whether a write is waiting to be confirmed, which trees
+        # refused to answer and when, and the last items each tree answered
+        # with -- reused when a tree fails, so its entities keep their values
+        # and are not counted as unreported.
+        self.menu_state: dict[str, dict[str, Any]] = {}
+
+    def _menu_state_for(self, module_udid: str) -> dict[str, Any]:
+        """Return the menu bookkeeping for ``module_udid``, creating it once."""
+        return self.menu_state.setdefault(
+            module_udid,
+            {"fetched_at": None, "dirty": True, "refused": {}, "by_tree": {}},
+        )
+
+    def mark_menus_dirty(self, module_udid: str) -> None:
+        """Ask for the menu trees to be fetched on the next refresh."""
+        self._menu_state_for(module_udid)["dirty"] = True
+
+    def _menus_due(self, module_udid: str) -> bool:
+        """Return whether the menu trees should be fetched on this refresh."""
+        state = self._menu_state_for(module_udid)
+        fetched_at = state["fetched_at"]
+        return (
+            state["dirty"]
+            or fetched_at is None
+            or time.monotonic() - fetched_at >= MENU_REFRESH_INTERVAL
+        )
 
     async def _json_object(self, response: ClientResponse) -> dict[str, Any]:
         """Return the body of an endpoint that answers with an object.
@@ -505,11 +535,30 @@ class Tech:
                 _LOGGER.debug("Updating %s tiles", len(visible_tiles))
                 cache["tiles"].update({tile["id"]: tile for tile in visible_tiles})
 
-            menu_items = await self._fetch_menu_data(module_udid)
-            # Recorded whatever the outcome: a tree whose code starts being
-            # accepted has to lose its notice, so the empty case matters as much
-            # as the populated one.
-            cache["menu_code_rejections"] = set(self.menu_code_rejections)
+            if self._menus_due(module_udid):
+                menu_items = await self._fetch_menu_data(module_udid)
+                state = self._menu_state_for(module_udid)
+                state["fetched_at"] = time.monotonic()
+                # A write stays "dirty" until the controller stops reporting an
+                # item as changing, so the confirmation is picked up on the
+                # next poll rather than up to MENU_REFRESH_INTERVAL later.
+                state["dirty"] = state.get("fetch_failed", False) or any(
+                    item.get("duringChange") in ("t", True)
+                    for item in menu_items.values()
+                )
+                # Recorded whatever the outcome: a tree whose code starts being
+                # accepted has to lose its notice, so the empty case matters as
+                # much as the populated one.
+                cache["menu_code_rejections"] = set(self.menu_code_rejections)
+            else:
+                _LOGGER.debug("Menu trees are fresh; reusing them")
+                menu_items = {
+                    key: item
+                    for tree_items in self._menu_state_for(module_udid)[
+                        "by_tree"
+                    ].values()
+                    for key, item in tree_items.items()
+                }
             if menu_items:
                 _LOGGER.debug("Updating %s menu items", len(menu_items))
                 cache.setdefault("menus", {}).update(menu_items)
@@ -656,12 +705,24 @@ class Tech:
         """
         items: dict[str, dict[str, Any]] = {}
         rejections: set[str] = set()
+        state = self._menu_state_for(module_udid)
+        by_tree: dict[str, dict[str, dict[str, Any]]] = state["by_tree"]
+        refused: dict[str, float] = state["refused"]
+        state["fetch_failed"] = False
         for menu_type in MENU_TYPES:
+            refused_at = refused.get(menu_type)
+            if (
+                refused_at is not None
+                and time.monotonic() - refused_at < MENU_REFUSED_RETRY_INTERVAL
+            ):
+                continue
             try:
                 path = f"users/{self.user_id}/modules/{module_udid}/menu/{menu_type}/"
                 result = await self.get(path)
                 elements = result.get("data", {}).get("elements")
                 if elements is None:
+                    refused[menu_type] = time.monotonic()
+                    by_tree.pop(menu_type, None)
                     # A tree the account may not read can answer with a message
                     # rather than elements -- "missing items in MP menu" is what
                     # it says for a manufacturer tree -- which is worth seeing in
@@ -675,19 +736,22 @@ class Tech:
                         result,
                     )
                     continue
+                refused.pop(menu_type, None)
                 if self._menu_tree_is_gated(elements):
                     elements, rejected = await self._unlock_menu_tree(
                         menu_type, module_udid, path, elements
                     )
                     if rejected:
                         rejections.add(menu_type)
+                tree_items: dict[str, dict[str, Any]] = {}
                 for element in elements:
                     if not isinstance(element, dict):
                         continue
                     item_id = element.get("id")
                     if item_id is not None:
-                        key = f"{menu_type}_{item_id}"
-                        items[key] = element
+                        tree_items[f"{menu_type}_{item_id}"] = element
+                by_tree[menu_type] = tree_items
+                items.update(tree_items)
                 _LOGGER.debug(
                     "Menu tree %s carries %s items",
                     menu_type,
@@ -695,6 +759,20 @@ class Tech:
                 )
             except TechError:
                 _LOGGER.debug("Menu type %s not available", menu_type)
+                # Keep what the tree last answered with, so a passing error does
+                # not count its entities as unreported.
+                items.update(by_tree.get(menu_type, {}))
+            except (ClientError, TimeoutError) as err:
+                # A connection fault or a slow answer on one tree used to
+                # escape and fail the whole poll, tiles included. The tree keeps
+                # its last items and the next refresh asks again.
+                _LOGGER.debug(
+                    "Menu tree %s could not be fetched (%s); keeping its last items",
+                    menu_type,
+                    type(err).__name__,
+                )
+                items.update(by_tree.get(menu_type, {}))
+                state["fetch_failed"] = True
         self.menu_code_rejections = rejections
         return items
 
@@ -754,6 +832,9 @@ class Tech:
             )
             result = await self.post(path, json.dumps(payload))
             _LOGGER.debug(result)
+            # Fetch the trees on the next poll so the write is confirmed (or
+            # reverted) within a minute, not at the next scheduled refresh.
+            self.mark_menus_dirty(module_udid)
         else:
             raise TechError(401, "Unauthorized")
         return result

@@ -148,6 +148,20 @@
                     "description": "A 0 a változtatásig tartja a hőmérsékletet; az 1-1440 ennyi percre korlátozza."
                 }
             }
+        },
+        "set_weekly_schedule": {
+            "name": "Set weekly schedule",
+            "description": "Sets the on periods of a weekly on/off schedule from the controller menu for the chosen days.",
+            "fields": {
+                "days": {
+                    "name": "Days",
+                    "description": "Weekdays to change."
+                },
+                "periods": {
+                    "name": "Periods",
+                    "description": "On periods as HH:MM-HH:MM on whole hours. An empty list switches the days off."
+                }
+            }
         }
     },
     "entity": {
@@ -185,10 +199,10 @@
             "zone_schedule_entity": {
                 "name": "Ütemterv",
                 "state": {
-                  "constant-temp": "Állandó hőmérséklet",
-                  "global-schedule": "Globális ütemterv",
-                  "local-schedule": "Helyi ütemterv",
-                  "time-limit": "Időkorlát"
+                    "constant-temp": "Állandó hőmérséklet",
+                    "global-schedule": "Globális ütemterv",
+                    "local-schedule": "Helyi ütemterv",
+                    "time-limit": "Időkorlát"
                 }
             },
             "local_schedule_entity": {
@@ -214,5 +228,18 @@
             }
         }
     },
-    "title": "Tech Controllers"
+    "title": "Tech Controllers",
+    "selector": {
+        "weekday": {
+            "options": {
+                "monday": "Monday",
+                "tuesday": "Tuesday",
+                "wednesday": "Wednesday",
+                "thursday": "Thursday",
+                "friday": "Friday",
+                "saturday": "Saturday",
+                "sunday": "Sunday"
+            }
+        }
+    }
 }
