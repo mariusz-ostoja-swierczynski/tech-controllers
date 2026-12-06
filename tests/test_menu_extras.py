@@ -143,3 +143,11 @@ def test_find_dhw_heat_pump_needs_the_setpoint() -> None:
     menus = _menus()
     del menus["MU_10589"]
     assert menu_extras.find_dhw_heat_pump(_tiles(), menus) is None
+
+
+def test_write_payload_is_a_list_per_slot() -> None:
+    """Writes use the web app's list form; 02:00-03:00 is slot 2."""
+    mask = menu_extras.ranges_to_mask(["02:00-03:00"])
+    assert menu_extras.mask_to_write_payload(mask) == {
+        "weekly_on_off": {"values": [0, 0, 1] + [0] * 21}
+    }

@@ -39,6 +39,7 @@ from .menu_extras import (
     find_data_tables,
     find_weekly_schedules,
     label_for,
+    mask_to_write_payload,
     ranges_to_mask,
     table_cells,
 )
@@ -198,7 +199,10 @@ class MenuWeeklyScheduleSensor(
                 continue
             try:
                 await self.coordinator.api.set_menu_value(
-                    self._udid, schedule.menu_type, item_id, {"value": mask}
+                    self._udid,
+                    schedule.menu_type,
+                    item_id,
+                    mask_to_write_payload(mask, schedule.slots),
                 )
             except TechError as err:
                 raise HomeAssistantError(

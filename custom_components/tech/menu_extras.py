@@ -124,6 +124,17 @@ def ranges_to_mask(periods: Iterable[str], slots: int = 24) -> int:
     return mask
 
 
+def mask_to_write_payload(mask: int, slots: int = 24) -> dict[str, Any]:
+    """Return the body the eModul API takes to change one day of a schedule.
+
+    Reading a day gives a bit mask (``params.value``), but writing one takes a
+    list of 0/1 per slot -- ``{"weekly_on_off": {"values": [0, 0, 1, ...]}}``,
+    slot 0 first -- as the eModul web app sends it. ``{"value": mask}`` is
+    refused with HTTP 400.
+    """
+    return {"weekly_on_off": {"values": [mask >> slot & 1 for slot in range(slots)]}}
+
+
 def mask_is_on(mask: int, when: datetime, slots: int = 24) -> bool:
     """Return whether the slot containing ``when`` is on."""
     slot = (when.hour * 60 + when.minute) // slot_minutes(slots)
