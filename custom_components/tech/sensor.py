@@ -59,7 +59,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.icon import icon_for_signal_level
 from homeassistant.helpers.translation import async_translate_state
-from homeassistant.helpers.typing import UndefinedType
+from homeassistant.helpers.typing import Undefined
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import assets
@@ -1418,7 +1418,7 @@ class TileFuelSupplySensor(TileSensor, SensorEntity):
         return f"{self._unique_id}_tile_fuel_supply"
 
     @property
-    def name(self) -> str | UndefinedType | None:
+    def name(self) -> str | Undefined | None:
         """Return the name of the sensor."""
         return self._name
 
@@ -1449,7 +1449,7 @@ class TileFanSensor(TileSensor, SensorEntity):
         return f"{self._unique_id}_tile_fan"
 
     @property
-    def name(self) -> str | UndefinedType | None:
+    def name(self) -> str | Undefined | None:
         """Return the name of the sensor."""
         return self._name
 
@@ -1479,7 +1479,7 @@ class TileTextSensor(TileSensor, SensorEntity):
         return f"{self._unique_id}_tile_text"
 
     @property
-    def name(self) -> str | UndefinedType | None:
+    def name(self) -> str | Undefined | None:
         """Return the name of the sensor."""
         return self._name
 
@@ -1586,7 +1586,7 @@ class _TileWidgetSensorBase(_StateAvailability, TileSensor, SensorEntity):
         return f"{self._unique_id}_{self._UNIQUE_ID_SUFFIX}_{self._widget_key}"
 
     @property
-    def name(self) -> str | UndefinedType | None:
+    def name(self) -> str | Undefined | None:
         """Return the name of the sensor."""
         return self._name
 
@@ -1683,7 +1683,7 @@ class TileDisinfectionSensor(TileSensor, SensorEntity):
         return f"{self._unique_id}_tile_disinfection"
 
     @property
-    def name(self) -> str | UndefinedType | None:
+    def name(self) -> str | Undefined | None:
         """Return the name of the sensor."""
         return self._name
 
@@ -1717,7 +1717,7 @@ class TileValveSensor(TileSensor, SensorEntity):
         return f"{self._unique_id}_tile_valve"
 
     @property
-    def name(self) -> str | UndefinedType | None:
+    def name(self) -> str | Undefined | None:
         """Return the name of the device."""
         return f"{self._name} {self._valve_number}"
 
@@ -1782,7 +1782,7 @@ class TileValveTemperatureSensor(_StateAvailability, TileSensor, SensorEntity):
         self._name = f"{valve_label} {device[CONF_PARAMS]['valveNumber']} {sensor_name}"
 
     @property
-    def name(self) -> str | UndefinedType | None:
+    def name(self) -> str | Undefined | None:
         """Return the name of the device."""
         return self._name
 
@@ -1826,7 +1826,7 @@ class TileMixingValveSensor(TileSensor, SensorEntity):
         return f"{self._unique_id}_tile_mixing_valve"
 
     @property
-    def name(self) -> str | UndefinedType | None:
+    def name(self) -> str | Undefined | None:
         """Return the name of the device."""
         return f"{self._name} {self._valve_number}"
 
@@ -1868,7 +1868,7 @@ class TileGenericOpenThermSensor(_StateAvailability, TileSensor, SensorEntity):
         self.attrs: dict[str, Any] = {}
 
     @property
-    def name(self) -> str | UndefinedType | None:
+    def name(self) -> str | Undefined | None:
         """Return the name of the device."""
         return self._name
 

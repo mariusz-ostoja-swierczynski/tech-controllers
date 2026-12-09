@@ -46,7 +46,7 @@ from homeassistant.const import CONF_PARAMS, CONF_TYPE, PERCENTAGE, EntityCatego
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.typing import UndefinedType
+from homeassistant.helpers.typing import Undefined
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import assets
@@ -269,7 +269,7 @@ class TileBinarySensor(TileEntity, BinarySensorEntity):
         return f"{self._unique_id}_tile_binary_sensor"
 
     @property
-    def name(self) -> str | UndefinedType | None:
+    def name(self) -> str | Undefined | None:
         """Return the name of the device."""
         return self._name
 
