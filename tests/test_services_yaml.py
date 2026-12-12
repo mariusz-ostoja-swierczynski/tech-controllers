@@ -21,7 +21,8 @@ _TECH_DIR = pathlib.Path(__file__).resolve().parents[1] / "custom_components" / 
 _SERVICES_FILE = _TECH_DIR / "services.yaml"
 _STRINGS_FILE = _TECH_DIR / "strings.json"
 
-_ACTIONS = ("set_zone_schedule", "set_zone_constant")
+_ZONE_ACTIONS = ("set_zone_schedule", "set_zone_constant")
+_ACTIONS = (*_ZONE_ACTIONS, "set_weekly_schedule")
 
 
 def _services() -> dict[str, Any]:
@@ -35,11 +36,11 @@ def _strings() -> dict[str, Any]:
 
 
 def test_both_actions_are_described() -> None:
-    """Both registered actions have an entry in the action descriptions."""
+    """Every registered action has an entry in the action descriptions."""
     assert set(_services()) == set(_ACTIONS)
 
 
-@pytest.mark.parametrize("action", _ACTIONS)
+@pytest.mark.parametrize("action", _ZONE_ACTIONS)
 def test_action_targets_tech_climate_entities(action: str) -> None:
     """Each action offers only Tech climate entities as its target."""
     assert _services()[action]["target"] == {
@@ -85,6 +86,26 @@ def test_set_zone_constant_fields() -> None:
         "unit_of_measurement": "min",
         "mode": "box",
     }
+
+
+def test_set_weekly_schedule_targets_and_fields() -> None:
+    """The weekly-schedule action targets Tech binary sensors, days and periods."""
+    action = _services()["set_weekly_schedule"]
+    assert action["target"] == {
+        "entity": {"integration": "tech", "domain": "binary_sensor"}
+    }
+    assert set(action["fields"]) == {"days", "periods"}
+    days = action["fields"]["days"]["selector"]["select"]
+    assert days["multiple"] is True
+    assert days["options"] == [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+    ]
 
 
 @pytest.mark.parametrize("action", _ACTIONS)

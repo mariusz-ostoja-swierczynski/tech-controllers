@@ -97,6 +97,7 @@ PLATFORMS = [
     Platform.SELECT,
     Platform.SENSOR,
     Platform.SWITCH,
+    Platform.WATER_HEATER,
 ]
 
 # Coordinator polling cadence. The eModul cloud rate-limits aggressive
@@ -515,6 +516,18 @@ MENU_TYPES = [
 # ``params.password`` is placeholder text rather than a credential.
 MENU_ROOT_ELEMENT_ID = 0
 
+# Menu trees are settings, not readings: they change when someone edits them,
+# not on their own. Fetching all four on every 60 s poll is four extra cloud
+# calls a minute per controller, and any one of them timing out used to fail
+# the whole poll -- tiles included. The trees are therefore refreshed on their
+# own, slower cadence, and straight after a write (until the controller stops
+# reporting the item as ``duringChange``).
+MENU_REFRESH_INTERVAL: Final = 300
+# A tree the account may not read (it answers with a message and no elements,
+# e.g. the manufacturer tree on consumer accounts) is asked again only this
+# often, instead of on every menu refresh.
+MENU_REFUSED_RETRY_INTERVAL: Final = 3600
+
 # The API's answer to a menu code it will not accept: "Invalid parameter pin",
 # on the read path as well as the write one.
 MENU_PIN_REJECTION_STATUS = 422
@@ -573,6 +586,13 @@ MENU_ITEM_TYPE_CHOICE = {11, 111, 112}
 MENU_ITEM_TYPE_CHECKBOX = 15
 MENU_ITEM_TYPE_DIALOGUE = 20
 MENU_ITEM_TYPE_UNIVERSAL_VALUE = 106
+
+# Menu value items whose label (txtId) is a temperature setting. The menu
+# payload carries no unit, so without this a setpoint is a bare number box.
+# Only labels that name a temperature and nothing else are listed: 2835 "Tank
+# set. temp.", 6819 "PV set temperature", 2832 "Anti-freeze threshold" (all
+# ST-53.4G, Galmet hot-water heat pumps).
+MENU_TEMPERATURE_TXT_IDS: Final = frozenset({2832, 2835, 6819})
 
 # A DIALOGUE item carries a sub-type in ``params.type``, and the value that
 # confirms it depends on that sub-type -- not on the item. The eModul app's

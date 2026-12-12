@@ -119,6 +119,7 @@ from .const import (
 )
 from .coordinator import TechConfigEntry, TechCoordinator
 from .entity import ReportedEntity, TileEntity, add_later, controller_device_info
+from .menu_extra_entities import build_data_table_entities
 from .schedules import (
     GLOBAL_SCHEDULE_SLOTS,
     global_schedule_details,
@@ -193,6 +194,8 @@ async def async_setup_entry(
             *zone_entities,
             *deprecated_entities,
             *schedule_entities,
+            # Counters held in menu data tables (energy produced, run hours).
+            *build_data_table_entities(coordinator, config_entry),
         ]
 
     add_later(config_entry, coordinator, async_add_entities, _build)
@@ -254,7 +257,8 @@ def _build_zone_entities(
 
 
 TileBuilder = Callable[
-    [dict[str, Any], TechCoordinator, TechConfigEntry], list[CoordinatorEntity[TechCoordinator]]
+    [dict[str, Any], TechCoordinator, TechConfigEntry],
+    list[CoordinatorEntity[TechCoordinator]],
 ]
 
 
@@ -451,7 +455,9 @@ def _is_contact_widget(widget: dict[str, Any], sibling: dict[str, Any] | None) -
         tile defines is one as well.
 
     """
-    return _is_contact_marker(widget) and (sibling is None or _is_contact_marker(sibling))
+    return _is_contact_marker(widget) and (
+        sibling is None or _is_contact_marker(sibling)
+    )
 
 
 def _widget_txt_id(
@@ -473,9 +479,7 @@ def _widget_txt_id(
     return cast("int", widget.get("txtId") or (sibling or {}).get("txtId", 0))
 
 
-def _is_flag_widget(
-    widget: dict[str, Any], sibling: dict[str, Any] | None
-) -> bool:
+def _is_flag_widget(widget: dict[str, Any], sibling: dict[str, Any] | None) -> bool:
     """Return ``True`` for enable/disable widgets (API value type 28).
 
     Mirrored by the same predicate in :mod:`binary_sensor`, which owns these

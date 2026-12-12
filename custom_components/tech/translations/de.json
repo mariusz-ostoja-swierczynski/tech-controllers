@@ -148,6 +148,20 @@
                     "description": "0 behält die Temperatur bis zur Änderung bei; 1-1440 begrenzt sie auf diese Anzahl Minuten."
                 }
             }
+        },
+        "set_weekly_schedule": {
+            "name": "Set weekly schedule",
+            "description": "Sets the on periods of a weekly on/off schedule from the controller menu for the chosen days.",
+            "fields": {
+                "days": {
+                    "name": "Days",
+                    "description": "Weekdays to change."
+                },
+                "periods": {
+                    "name": "Periods",
+                    "description": "On periods as HH:MM-HH:MM on whole hours. An empty list switches the days off."
+                }
+            }
         }
     },
     "entity": {
@@ -185,10 +199,10 @@
             "zone_schedule_entity": {
                 "name": "Zeitplan",
                 "state": {
-                  "constant-temp": "Konstante Temperatur",
-                  "global-schedule": "Globaler Zeitplan",
-                  "local-schedule": "Lokaler Zeitplan",
-                  "time-limit": "Zeitlimit"
+                    "constant-temp": "Konstante Temperatur",
+                    "global-schedule": "Globaler Zeitplan",
+                    "local-schedule": "Lokaler Zeitplan",
+                    "time-limit": "Zeitlimit"
                 }
             },
             "local_schedule_entity": {
@@ -212,7 +226,31 @@
             "zone_schedule_select": {
                 "name": "Zeitplan"
             }
+        },
+        "water_heater": {
+            "dhw_heat_pump": {
+                "state": {
+                    "off": "Off",
+                    "heat_pump": "Heat pump (Normal)",
+                    "performance": "Heat pump + heater (Party)",
+                    "electric": "Heater",
+                    "legionella": "Legionella"
+                }
+            }
         }
     },
-    "title": "Tech Controllers"
+    "title": "Tech Controllers",
+    "selector": {
+        "weekday": {
+            "options": {
+                "monday": "Monday",
+                "tuesday": "Tuesday",
+                "wednesday": "Wednesday",
+                "thursday": "Thursday",
+                "friday": "Friday",
+                "saturday": "Saturday",
+                "sunday": "Sunday"
+            }
+        }
+    }
 }

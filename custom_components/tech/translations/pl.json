@@ -148,6 +148,20 @@
           "description": "0 utrzymuje temperaturę do zmiany; 1-1440 ogranicza ją do tylu minut."
         }
       }
+    },
+    "set_weekly_schedule": {
+      "name": "Ustaw harmonogram tygodniowy",
+      "description": "Ustawia godziny włączenia harmonogramu tygodniowego (on/off) z menu sterownika dla wybranych dni.",
+      "fields": {
+        "days": {
+          "name": "Dni",
+          "description": "Dni tygodnia do zmiany."
+        },
+        "periods": {
+          "name": "Okresy",
+          "description": "Okresy włączenia jako HH:MM-HH:MM, pełne godziny. Pusta lista wyłącza dzień."
+        }
+      }
     }
   },
   "entity": {
@@ -212,7 +226,31 @@
       "zone_schedule_select": {
         "name": "Harmonogram"
       }
+    },
+    "water_heater": {
+      "dhw_heat_pump": {
+        "state": {
+          "off": "Czuwanie",
+          "heat_pump": "Pompa ciepła (Normalny)",
+          "performance": "Pompa + grzałka (Party)",
+          "electric": "Grzałka",
+          "legionella": "Legionella"
+        }
+      }
     }
   },
-  "title": "Tech Sterowniki"
+  "title": "Tech Sterowniki",
+  "selector": {
+    "weekday": {
+      "options": {
+        "monday": "Poniedziałek",
+        "tuesday": "Wtorek",
+        "wednesday": "Środa",
+        "thursday": "Czwartek",
+        "friday": "Piątek",
+        "saturday": "Sobota",
+        "sunday": "Niedziela"
+      }
+    }
+  }
 }
