@@ -61,6 +61,8 @@ from .const import (
     DHW_PUMP_TANK_TXT_ID,
     DHW_PUMP_TANK_UNIT,
     DHW_PUMP_TANK_WIDGET_TYPE,
+    MENU_ITEM_TYPE_GROUP,
+    MENU_TYPE_USER,
     TYPE_ADDITIONAL_PUMP,
     TYPE_FIRE_SENSOR,
     TYPE_RELAY,
@@ -203,16 +205,19 @@ def _is_dhw_pump_tile(tile: dict[str, Any]) -> bool:
     )
 
 
-def _menu_item_label(coordinator: TechCoordinator, menu_id: int) -> str | None:
-    """Return the catalogue label of the menu item bound to ``menu_id``."""
+def _dhw_pump_label(coordinator: TechCoordinator) -> str:
+    """Prefer the pump label in slot 2. The bound menu can be a setpoint."""
     menus = (coordinator.data or {}).get("menus", {})
-    for item in menus.values():
-        if item.get("id") != menu_id:
-            continue
-        txt_id = item.get("txtId", 0)
+    item = menus.get(f"{MENU_TYPE_USER}_{DHW_PUMP_MENU_ID}", {})
+    group_txt_id = (
+        item.get("txtId") if item.get(CONF_TYPE) == MENU_ITEM_TYPE_GROUP else None
+    )
+    for txt_id in (DHW_PUMP_TANK_TXT_ID, group_txt_id):
         if txt_id:
-            return coordinator.translations.get_text(txt_id)
-    return None
+            label = coordinator.translations.get_text(txt_id)
+            if label and label != f"txtId {txt_id}":
+                return label
+    return DHW_PUMP_NAME_FALLBACK
 
 
 async def async_setup_entry(
@@ -451,7 +456,7 @@ class TileWidgetStatusSensor(TileBinarySensor):
     (1=ON, 0=OFF) rather than a ``workingStatus`` boolean or a relay
     tile. The tile's own widgets carry temperature readings handled by
     :mod:`sensor`; this entity adds the companion ON/OFF indicator. The
-    i-3 Plus DHW pump tile is named from the menu item it is bound to and
+    i-3 Plus DHW pump tile is named from its stable second widget and
     is identified without its first widget, which is either the temperature
     correction or a neutral placeholder.
 
@@ -482,13 +487,7 @@ class TileWidgetStatusSensor(TileBinarySensor):
             self._attr_icon = assets.get_icon(icon_id)
         params = device.get(CONF_PARAMS, {})
         if _is_dhw_pump_tile(device):
-            # The DHW pump tile is named from the menu item it is bound to, not
-            # from slot 1: that slot is either the correction reading or a
-            # neutral placeholder, so its label changes with the correction.
-            self._name = (
-                _menu_item_label(coordinator, DHW_PUMP_MENU_ID)
-                or DHW_PUMP_NAME_FALLBACK
-            )
+            self._name = _dhw_pump_label(coordinator)
         else:
             # Override the name from TileEntity's "type 6" fallback to the
             # pump widget's own label (e.g. "Pompa solarna"). Iterate widgets

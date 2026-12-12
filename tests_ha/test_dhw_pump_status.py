@@ -15,7 +15,8 @@ from homeassistant.helpers import entity_registry as er
 _NEUTRAL_WIDGET = {"type": 0, "txtId": 0, "unit": -1, "value": 0}
 _CORRECTION_WIDGET = {"type": 1, "txtId": 575, "unit": 7, "value": -50}
 _TANK_WIDGET = {"type": 9, "txtId": 573, "unit": 7, "value": 492}
-_MENU_TXT_ID = 645
+# Synthetic group label for controllers exposing a menu group instead of a number.
+_MENU_TXT_ID = 999_001
 _MENU_LABEL = "Pompa CWU"
 _MENU_ITEM = {
     "menuType": "MU",
@@ -38,8 +39,12 @@ async def _set_up(
     initial: int,
     widget1: dict[str, Any],
     menu: bool,
+    menu_item: dict[str, Any] | None = None,
+    catalogue: dict[str, str] | None = None,
 ) -> tuple[Any, dict[str, Any]]:
     """Set up one synthetic DHW tile and return its entry and mutable params."""
+    if catalogue is None:
+        catalogue = {str(_MENU_TXT_ID): _MENU_LABEL}
     params = {
         "iconId": 17,
         "statusId": initial,
@@ -65,10 +70,13 @@ async def _set_up(
 
     async def get(_self: Tech, path: str) -> dict[str, Any]:
         if path.startswith("i18n/"):
-            return {"status": "success", "data": {str(_MENU_TXT_ID): _MENU_LABEL}}
+            return {"status": "success", "data": catalogue}
         if "/menu/" in path:
             if menu and path.rstrip("/").endswith("/MU"):
-                return {"status": "success", "data": {"elements": [_MENU_ITEM]}}
+                return {
+                    "status": "success",
+                    "data": {"elements": [menu_item or _MENU_ITEM]},
+                }
             return EMPTY_MENU
         return {"tiles": [tile, lookalike], "zones": {"elements": []}}
 
@@ -152,3 +160,65 @@ async def test_dhw_pump_name_falls_back_without_the_menu(
 
     assert row.original_name == DHW_PUMP_NAME_FALLBACK
     assert hass.states.get(row.entity_id).state == "off"
+
+
+@pytest.mark.parametrize(
+    ("menu", "pump_label", "expected"),
+    [
+        (True, "Pompa CWU", "Pompa CWU"),
+        (False, "Pompa CWU", "Pompa CWU"),
+        (True, None, DHW_PUMP_NAME_FALLBACK),
+        (True, "", DHW_PUMP_NAME_FALLBACK),
+    ],
+    ids=["setpoint", "no-menu", "missing-label", "empty-label"],
+)
+async def test_dhw_pump_name_with_setpoint_menu(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    menu: bool,
+    pump_label: str | None,
+    expected: str,
+) -> None:
+    """The i-3 Plus binds the pump tile to the DHW temperature control."""
+    catalogue = {"938": "Temp. zadana CWU"}
+    if pump_label is not None:
+        catalogue["573"] = pump_label
+    entry, _ = await _set_up(
+        hass,
+        monkeypatch,
+        initial=1,
+        widget1=_CORRECTION_WIDGET,
+        menu=menu,
+        menu_item={
+            **_MENU_ITEM,
+            "type": 1,
+            "parentId": 30027,
+            "txtId": 938,
+            "params": {
+                "description": "Number value control",
+                "format": 1,
+                "value": 550,
+                "min": 400,
+                "max": 650,
+                "default": 500,
+                "txtId": 1035,
+            },
+        },
+        catalogue=catalogue,
+    )
+    assert _status_row(hass, entry).original_name == expected
+
+
+async def test_dhw_pump_label_precedes_menu_group(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The pump's own translation wins over a more general group name."""
+    entry, _ = await _set_up(
+        hass,
+        monkeypatch,
+        initial=0,
+        widget1=_NEUTRAL_WIDGET,
+        menu=True,
+        catalogue={"573": "Pompa CWU", str(_MENU_TXT_ID): "CWU"},
+    )
+    assert _status_row(hass, entry).original_name == "Pompa CWU"

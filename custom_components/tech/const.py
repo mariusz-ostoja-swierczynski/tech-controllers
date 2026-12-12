@@ -165,8 +165,7 @@ DHW_PUMP_ICON_ID = 17  # assets.ICON_BY_ID maps this to the pump indicator
 DHW_PUMP_TANK_TXT_ID = 573
 DHW_PUMP_TANK_WIDGET_TYPE = WIDGET_TEMPERATURE_CH
 DHW_PUMP_TANK_UNIT = 7  # tenths of a degree Celsius
-# Last resort when the menu item or the catalogue is unavailable; the entity is
-# normally named from the menu item bound to DHW_PUMP_MENU_ID.
+# Last resort when neither the pump nor a menu group has a catalogue label.
 DHW_PUMP_NAME_FALLBACK = "DHW pump"
 
 
