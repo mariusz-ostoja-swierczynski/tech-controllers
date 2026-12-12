@@ -27,7 +27,11 @@ Four flavours of binary entity are emitted:
   PWM-controlled pumps whose widgets carry temperature data (rather than
   a relay ``workingStatus`` boolean). Tiles with only temperature or
   contact widgets always report ``statusId=1`` and never toggle, so they
-  are excluded to avoid flooding HA with useless always-ON sensors.
+  are excluded to avoid flooding HA with useless always-ON sensors. The
+  i-3 Plus DHW pump is the exception: it is bound to a known menu item and
+  carries a tank-temperature widget, while its first widget is either the
+  temperature correction or a neutral placeholder, so it is recognised
+  without that widget.
 
 Contact and flag widgets share their parent tile with numeric widgets that go
 to :mod:`sensor`. Both modules use the same :func:`_is_contact_widget` and
@@ -51,6 +55,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import assets
 from .const import (
     CONTROLLER,
+    DHW_PUMP_ICON_ID,
+    DHW_PUMP_MENU_ID,
+    DHW_PUMP_NAME_FALLBACK,
+    DHW_PUMP_TANK_TXT_ID,
+    DHW_PUMP_TANK_UNIT,
+    DHW_PUMP_TANK_WIDGET_TYPE,
     TYPE_ADDITIONAL_PUMP,
     TYPE_FIRE_SENSOR,
     TYPE_RELAY,
@@ -174,24 +184,35 @@ def _has_pump_widget(params: dict[str, Any]) -> bool:
     return False
 
 
-def _is_dhw_pump_with_neutral_correction(tile: dict[str, Any]) -> bool:
-    """Recognize the i-3 Plus DHW tile when its correction widget disappears."""
+def _is_dhw_pump_tile(tile: dict[str, Any]) -> bool:
+    """Return ``True`` for the i-3 Plus DHW pump widget tile.
+
+    Slot 1 is the temperature correction, or a neutral placeholder when that
+    correction is zero, so it changes shape. The tile is recognised by what
+    stays put: its menu binding, pump icon and tank-temperature widget.
+    """
     params = tile.get(CONF_PARAMS, {})
-    correction = params.get("widget1")
-    temperature = params.get("widget2")
+    tank = params.get("widget2")
     return (
-        tile.get("menuId") == 3203
-        and params.get("iconId") == 17
-        and isinstance(correction, dict)
-        and correction.get(CONF_TYPE) == 0
-        and correction.get("unit") == -1
-        and correction.get("txtId") == 0
-        and correction.get(VALUE) == 0
-        and isinstance(temperature, dict)
-        and temperature.get(CONF_TYPE) == 9
-        and temperature.get("unit") == 7
-        and temperature.get("txtId") == 573
+        tile.get("menuId") == DHW_PUMP_MENU_ID
+        and params.get("iconId") == DHW_PUMP_ICON_ID
+        and isinstance(tank, dict)
+        and tank.get(CONF_TYPE) == DHW_PUMP_TANK_WIDGET_TYPE
+        and tank.get("unit") == DHW_PUMP_TANK_UNIT
+        and tank.get("txtId") == DHW_PUMP_TANK_TXT_ID
     )
+
+
+def _menu_item_label(coordinator: TechCoordinator, menu_id: int) -> str | None:
+    """Return the catalogue label of the menu item bound to ``menu_id``."""
+    menus = (coordinator.data or {}).get("menus", {})
+    for item in menus.values():
+        if item.get("id") != menu_id:
+            continue
+        txt_id = item.get("txtId", 0)
+        if txt_id:
+            return coordinator.translations.get_text(txt_id)
+    return None
 
 
 async def async_setup_entry(
@@ -261,8 +282,7 @@ async def async_setup_entry(
                 # always report statusId=1 and never toggle.
                 status_id = tile.get(CONF_PARAMS, {}).get("statusId")
                 if status_id in (0, 1) and (
-                    _has_pump_widget(params)
-                    or _is_dhw_pump_with_neutral_correction(tile)
+                    _has_pump_widget(params) or _is_dhw_pump_tile(tile)
                 ):
                     entities.append(
                         TileWidgetStatusSensor(tile, coordinator, config_entry)
@@ -430,7 +450,10 @@ class TileWidgetStatusSensor(TileBinarySensor):
     PWM-controlled pumps (solar collector, etc.) use ``statusId``
     (1=ON, 0=OFF) rather than a ``workingStatus`` boolean or a relay
     tile. The tile's own widgets carry temperature readings handled by
-    :mod:`sensor`; this entity adds the companion ON/OFF indicator.
+    :mod:`sensor`; this entity adds the companion ON/OFF indicator. The
+    i-3 Plus DHW pump tile is named from the menu item it is bound to and
+    is identified without its first widget, which is either the temperature
+    correction or a neutral placeholder.
 
     Only statusId values 0 and 1 are consumed — larger values are
     translation keys for :class:`~sensor.TileTextSensor` and are ignored
@@ -457,19 +480,29 @@ class TileWidgetStatusSensor(TileBinarySensor):
         icon_id = device[CONF_PARAMS].get("iconId")
         if icon_id:
             self._attr_icon = assets.get_icon(icon_id)
-        if _is_dhw_pump_with_neutral_correction(device):
-            self._name = "DHW pump"
-        # Override the name from TileEntity's "type 6" fallback to the
-        # pump widget's own label (e.g. "Pompa solarna"). Iterate widgets
-        # in order so widget1's txtId wins when both carry labels.
         params = device.get(CONF_PARAMS, {})
-        for key in ("widget1", "widget2"):
-            widget = params.get(key, {})
-            if widget.get(CONF_TYPE) in (WIDGET_DHW_PUMP, WIDGET_COLLECTOR_PUMP):
-                txt_id = widget.get("txtId", 0)
-                if txt_id > 0:
-                    self._name = coordinator.translations.get_text(txt_id)
-                    break
+        if _is_dhw_pump_tile(device):
+            # The DHW pump tile is named from the menu item it is bound to, not
+            # from slot 1: that slot is either the correction reading or a
+            # neutral placeholder, so its label changes with the correction.
+            self._name = (
+                _menu_item_label(coordinator, DHW_PUMP_MENU_ID)
+                or DHW_PUMP_NAME_FALLBACK
+            )
+        else:
+            # Override the name from TileEntity's "type 6" fallback to the
+            # pump widget's own label (e.g. "Pompa solarna"). Iterate widgets
+            # in order so widget1's txtId wins when both carry labels.
+            for key in ("widget1", "widget2"):
+                widget = params.get(key, {})
+                if widget.get(CONF_TYPE) in (
+                    WIDGET_DHW_PUMP,
+                    WIDGET_COLLECTOR_PUMP,
+                ):
+                    txt_id = widget.get("txtId", 0)
+                    if txt_id > 0:
+                        self._name = coordinator.translations.get_text(txt_id)
+                        break
 
     @property
     def unique_id(self) -> str:
@@ -493,7 +526,7 @@ class TileWidgetStatusSensor(TileBinarySensor):
 
         """
         status_id = device[CONF_PARAMS].get("statusId")
-        if type(status_id) is not int:
+        if not isinstance(status_id, int):
             return None
         if status_id == 1:
             return True

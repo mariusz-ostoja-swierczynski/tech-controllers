@@ -152,6 +152,24 @@ WIDGET_TEMPERATURE_CH = 9  # Central-heating temperature reading
 # therefore the unit the two fields are in -- differs between fields.
 WIDGET_UNIT_TIME_OF_DAY: Final = 13
 
+# ---------------------------------------------------------------------------
+# DHW pump tile (i-3 Plus)
+# ---------------------------------------------------------------------------
+# The i-3 Plus reports its DHW pump as a TYPE_WIDGET tile bound to menu item
+# 3203, carrying the pump icon and a tank-temperature reading in slot 2. Slot 1
+# is either the temperature correction or, when that correction is zero, a
+# neutral placeholder (``{type: 0, unit: -1, txtId: 0, value: 0}``), so the tile
+# has to be recognised by the slot that keeps its shape.
+DHW_PUMP_MENU_ID = 3203
+DHW_PUMP_ICON_ID = 17  # assets.ICON_BY_ID maps this to the pump indicator
+DHW_PUMP_TANK_TXT_ID = 573
+DHW_PUMP_TANK_WIDGET_TYPE = WIDGET_TEMPERATURE_CH
+DHW_PUMP_TANK_UNIT = 7  # tenths of a degree Celsius
+# Last resort when the menu item or the catalogue is unavailable; the entity is
+# normally named from the menu item bound to DHW_PUMP_MENU_ID.
+DHW_PUMP_NAME_FALLBACK = "DHW pump"
+
+
 # ``params.widgetN.unit`` codes seen in the wild and the divisor that turns
 # the integer ``value`` into a human-readable measurement. Codes not listed
 # here default to a divisor of 1 (raw value passthrough).
