@@ -158,7 +158,7 @@ class _ConfigEntry:
 
 
 class _UndefinedType:
-    """Stand-in for ``homeassistant.helpers.typing.UndefinedType``."""
+    """Stand-in for the value of ``homeassistant.helpers.typing.Undefined``."""
 
     def __bool__(self) -> bool:
         """Read as false, the way the real value does."""
@@ -444,8 +444,6 @@ def _fake_module(name: str) -> types.ModuleType:
         module.icon_for_signal_level = lambda level: "mdi:signal"
     elif name == "homeassistant.helpers.typing":
         module.StateType = object
-        module.UndefinedType = _UndefinedType
-        module.UNDEFINED = UNDEFINED
     elif name == "homeassistant.helpers.issue_registry":
         module.IssueSeverity = _AutoNamespace()
         module.async_create_issue = _async_create_issue
