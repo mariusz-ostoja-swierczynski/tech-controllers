@@ -14,7 +14,11 @@ from types import SimpleNamespace
 
 from custom_components.tech import identity
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import (
+    area_registry as ar,
+    entity_registry as er,
+    label_registry as lr,
+)
 from homeassistant.helpers.entity_registry import (
     RegistryEntryDisabler,
     RegistryEntryHider,
@@ -148,6 +152,13 @@ async def test_restore_reclaims_the_entity_id_and_user_fields(
         unique_id="uid",
         suggested_object_id="current",
     )
+    # The area and the labels have to exist: Home Assistant 2026.12 refuses to
+    # set an area or add a label it cannot find. A record that outlives one of
+    # them is covered by the next test.
+    ar.async_get(hass).async_create("Kitchen")
+    labels = lr.async_get(hass)
+    labels.async_create("a")
+    labels.async_create("b")
     store = _Store()
     coordinator = _coordinator(store)
     coordinator.identities["uid"] = {
@@ -177,6 +188,42 @@ async def test_restore_reclaims_the_entity_id_and_user_fields(
     assert restored.hidden_by is RegistryEntryHider.INTEGRATION
     assert "uid" not in coordinator.identities
     assert store.delayed, "the record is dropped and the store is written"
+
+
+async def test_restore_drops_an_area_and_labels_that_no_longer_exist(
+    hass: HomeAssistant,
+) -> None:
+    """A deleted area or label does not fail the restore.
+
+    Home Assistant 2026.12 refuses to set an area, or to add a label, that it
+    cannot find. A record outlives both -- a user deletes an area long after the
+    entity it belonged to was removed -- and the user's other settings still have
+    to come back, so the missing ones are dropped instead.
+    """
+    registry = er.async_get(hass)
+    row = registry.async_get_or_create(
+        domain="sensor",
+        platform="test",
+        unique_id="uid",
+        suggested_object_id="current",
+    )
+    lr.async_get(hass).async_create("kept")
+    coordinator = _coordinator(_Store())
+    coordinator.identities["uid"] = {
+        "name": "Mine",
+        "area_id": "kitchen",
+        "labels": ["kept", "deleted"],
+    }
+    entity = SimpleNamespace(unique_id="uid", entity_id=row.entity_id)
+
+    await identity.async_restore(hass, coordinator, entity)
+
+    restored = registry.async_get(row.entity_id)
+    assert restored is not None
+    assert restored.name == "Mine"
+    assert restored.area_id is None
+    assert restored.labels == {"kept"}
+    assert "uid" not in coordinator.identities
 
 
 async def test_restore_drops_an_unknown_enum_value(

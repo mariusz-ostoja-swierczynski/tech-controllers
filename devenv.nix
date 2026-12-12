@@ -31,6 +31,8 @@
   # https://devenv.sh/scripts/
   scripts.setup = {
     exec = ''
+      set -euo pipefail
+      cd "$DEVENV_ROOT"
       echo '🛠️ Running setup'
       # Sync with pyproject.toml via uv
       # The Home Assistant suite needs the `test` group on top of `test_api`.
@@ -41,6 +43,8 @@
 
   scripts.develop = {
     exec = ''
+      set -euo pipefail
+      cd "$DEVENV_ROOT"
       source .devenv/state/venv/bin/activate
       export PYTHONPATH="$PYTHONPATH:$PWD/custom_components"
       export VIRTUAL_ENV="$PWD/.devenv/state/venv"
@@ -63,6 +67,8 @@
 
   scripts.tests = {
     exec = ''
+      set -euo pipefail
+      cd "$DEVENV_ROOT"
       echo '🧪 Running tests'
       ./scripts/test "$@"
       echo '🧪 Running Home Assistant tests'
@@ -75,6 +81,8 @@
 
   scripts.test_offline = {
     exec = ''
+      set -euo pipefail
+      cd "$DEVENV_ROOT"
       echo '🧪 Running offline tests'
       ./scripts/test_offline "$@"
     '';
@@ -83,6 +91,7 @@
 
   scripts.lint = {
     exec = ''
+      cd "$DEVENV_ROOT"
       echo '🚨 Run lint'
       ruff check . --fix
     '';
@@ -91,6 +100,7 @@
 
   scripts.typecheck = {
     exec = ''
+      cd "$DEVENV_ROOT"
       echo '🔍 Typecheck the integration'
       mypy
     '';
@@ -99,17 +109,22 @@
 
   enterShell = ''
     echo Entering development environment for tech-controllers...
-    export PYTHONPATH="$PYTHONPATH:$PWD/custom_components"
+    export PYTHONPATH="$PYTHONPATH:$DEVENV_ROOT/custom_components"
 
     # Remove Nix's externally-managed marker so uv can install into the venv freely
-    find ".devenv/state/venv" -name "EXTERNALLY-MANAGED" -delete 2>/dev/null || true
+    find "$DEVENV_ROOT/.devenv/state/venv" -name "EXTERNALLY-MANAGED" -delete 2>/dev/null || true
 
-    export UV_PYTHON="$VIRTUAL_ENV/bin/python"
     echo $PYTHONPATH
     echo
     echo 🦾 Available scripts:
     echo 🦾
-    . .devenv/state/venv/bin/activate
+    # Activate this project's venv before deriving its interpreter path: a shell
+    # that entered from another devenv inherits that project's VIRTUAL_ENV, and
+    # UV_PYTHON would otherwise pin the wrong (and too old) interpreter.
+    . "$DEVENV_ROOT/.devenv/state/venv/bin/activate"
+    export VIRTUAL_ENV="$DEVENV_ROOT/.devenv/state/venv"
+    export PATH="$VIRTUAL_ENV/bin:$PATH"
+    export UV_PYTHON="$VIRTUAL_ENV/bin/python"
     ${pkgs.gnused}/bin/sed -e 's| |••|g' -e 's|=| |' <<EOF | ${pkgs.util-linuxMinimal}/bin/column -t | ${pkgs.gnused}/bin/sed -e 's|^|🦾 |' -e 's|••| |g'
     ${lib.generators.toKeyValue {} (lib.mapAttrs (name: value: value.description) config.scripts)}
     EOF
@@ -118,6 +133,8 @@
 
   tasks."app:setup" = {
     exec = ''
+      set -euo pipefail
+      cd "$DEVENV_ROOT"
       echo '🛠️ Running setup'
       uv sync --group test --group test_api --python "$VIRTUAL_ENV/bin/python"
       find ".devenv/state/venv" -name "EXTERNALLY-MANAGED" -delete 2>/dev/null || true
@@ -127,6 +144,8 @@
 
   # https://devenv.sh/tests/
   enterTest = ''
+    set -euo pipefail
+    cd "$DEVENV_ROOT"
     echo '🧪 Running tests'
     ./scripts/test
     pytest tests_ha/ --cov-report=term-missing --cov-report=json --cov=custom_components.tech --cov-append --cov-fail-under=95

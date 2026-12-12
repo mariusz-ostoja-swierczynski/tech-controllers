@@ -12,7 +12,11 @@ from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 
 from .assets import Translations
 from .const import API_TIMEOUT, CONTROLLER, DOMAIN, MENU_TYPES, SCAN_INTERVAL, UDID
@@ -46,9 +50,13 @@ class TechCoordinator(DataUpdateCoordinator):
 
     This class does not log the controller going away or coming back: Home
     Assistant's coordinator already does that, once per transition, for as long
-    as the failures it sees are ``UpdateFailed``. The entities report themselves
-    unavailable in between, because ``CoordinatorEntity.available`` follows
-    ``last_update_success``.
+    as the failures it sees are ``UpdateFailed``. A controller that cannot be
+    reached at all is raised as ``UpdateFailedUnreachable``, which Home
+    Assistant logs at info level on the first failure -- ``<name> is
+    unavailable`` -- because an eModul account whose controller is offline is
+    an expected state rather than an error; every other failure keeps the
+    error-level line. The entities report themselves unavailable in between,
+    because ``CoordinatorEntity.available`` follows ``last_update_success``.
     """
 
     config_entry: ConfigEntry
@@ -181,8 +189,8 @@ class TechCoordinator(DataUpdateCoordinator):
 
         Raises:
             ConfigEntryAuthFailed: If the API indicates that the token expired.
-            UpdateFailed: If the controller cannot be reached or the API
-                answers with an error.
+            UpdateFailed: If the API answers with an error.
+            UpdateFailedUnreachable: If the controller cannot be reached.
 
         """
 
@@ -226,13 +234,15 @@ class TechCoordinator(DataUpdateCoordinator):
             # ``ClientError`` is a connection problem (name resolution,
             # refused, reset) and ``TimeoutError`` is the API taking longer than
             # API_TIMEOUT. Both mean "not reachable right now", which is why
-            # they are raised as UpdateFailed: Home Assistant's coordinator logs
-            # that transition once and the recovery once, and any other
-            # exception would be logged as an unexpected error on every poll.
-            # The key is what the entry shows while it retries -- Home Assistant
-            # carries it over to the ConfigEntryNotReady it wraps this in -- and
-            # the sentence is the fallback plus the detail in the log.
-            raise UpdateFailed(
+            # they are raised as UpdateFailedUnreachable: it is an UpdateFailed,
+            # so Home Assistant's coordinator still logs the transition once
+            # and the recovery once instead of an unexpected error on every
+            # poll, but the first failure is logged at info level, which is what
+            # the log-when-unavailable rule asks for. The key is what the entry
+            # shows while it retries -- Home Assistant carries it over to the
+            # ConfigEntryNotReady it wraps this in -- and the sentence is the
+            # fallback plus the detail in the log.
+            raise UpdateFailedUnreachable(
                 f"Error communicating with API: {err}",
                 translation_domain=DOMAIN,
                 translation_key=API_UNREACHABLE_KEY,

@@ -62,6 +62,7 @@ _FAKE_MODULES = (
     "homeassistant.core",
     "homeassistant.exceptions",
     "homeassistant.helpers",
+    "homeassistant.helpers.area_registry",
     "homeassistant.helpers.config_validation",
     "homeassistant.helpers.device_registry",
     "homeassistant.helpers.entity",
@@ -70,6 +71,7 @@ _FAKE_MODULES = (
     "homeassistant.helpers.storage",
     "homeassistant.helpers.icon",
     "homeassistant.helpers.issue_registry",
+    "homeassistant.helpers.label_registry",
     "homeassistant.helpers.service",
     "homeassistant.helpers.target",
     "homeassistant.helpers.translation",
@@ -143,6 +145,10 @@ class _UpdateFailed(Exception):
     """Stand-in for ``UpdateFailed``."""
 
 
+class _UpdateFailedUnreachable(_UpdateFailed):
+    """Stand-in for ``UpdateFailedUnreachable``, the info-level subclass."""
+
+
 class _ConfigEntryAuthFailed(Exception):
     """Stand-in for ``ConfigEntryAuthFailed``."""
 
@@ -151,15 +157,45 @@ class _ConfigEntry:
     """Stand-in for ``homeassistant.config_entries.ConfigEntry``."""
 
 
-class _DeviceInfo(dict):
-    """Stand-in for the ``DeviceInfo`` dataclass, which is read by attribute."""
+class _UndefinedType:
+    """Stand-in for the value of ``homeassistant.helpers.typing.Undefined``."""
+
+    def __bool__(self) -> bool:
+        """Read as false, the way the real value does."""
+        return False
+
+    def __repr__(self) -> str:
+        """Name the value the way the real one does."""
+        return "UNDEFINED"
+
+
+UNDEFINED = _UndefinedType()
+
+
+class _DeviceInfo:
+    """Stand-in for the ``DeviceInfo`` dataclass, which is read by attribute.
+
+    Home Assistant 2026.11 made ``DeviceInfo`` a dataclass and deprecated
+    reading it like a dict, so this stub keeps only the attribute side: a field
+    that was never set reads as ``UNDEFINED``, and ``as_dict()`` returns the
+    fields that are set, which is what Home Assistant registers a device from.
+    A stub that still answered ``info["name"]`` would let a test keep the
+    dict-style access the integration no longer has.
+    """
+
+    def __init__(self, **fields: Any) -> None:
+        """Store the fields the caller set, and only those."""
+        self._fields: dict[str, Any] = dict(fields)
 
     def __getattr__(self, name: str) -> Any:
-        """Return a set field the way the dataclass does."""
-        try:
-            return self[name]
-        except KeyError as err:
-            raise AttributeError(name) from err
+        """Return a set field, or ``UNDEFINED`` for one that was never set."""
+        if name.startswith("_"):
+            raise AttributeError(name)
+        return self._fields.get(name, UNDEFINED)
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the fields that are set, the way the dataclass does."""
+        return dict(self._fields)
 
 
 class _ChildDeviceInfo(_DeviceInfo):
@@ -371,6 +407,7 @@ def _fake_module(name: str) -> types.ModuleType:
         module.CoordinatorEntity = CoordinatorEntity
         module.DataUpdateCoordinator = DataUpdateCoordinator
         module.UpdateFailed = _UpdateFailed
+        module.UpdateFailedUnreachable = _UpdateFailedUnreachable
     elif name == "homeassistant.components.automation":
         module.automations_with_entity = _automations_with_entity
     elif name == "homeassistant.components.binary_sensor":
@@ -407,7 +444,6 @@ def _fake_module(name: str) -> types.ModuleType:
         module.icon_for_signal_level = lambda level: "mdi:signal"
     elif name == "homeassistant.helpers.typing":
         module.StateType = object
-        module.UndefinedType = type("UndefinedType", (), {})
     elif name == "homeassistant.helpers.issue_registry":
         module.IssueSeverity = _AutoNamespace()
         module.async_create_issue = _async_create_issue
@@ -462,6 +498,8 @@ def _install_stubs() -> None:
                 "entity",
                 "entity_platform",
                 "entity_registry",
+                "area_registry",
+                "label_registry",
                 "storage",
                 "icon",
                 "issue_registry",
@@ -785,17 +823,19 @@ def test_zone_entity_uses_the_zone_device_name(
     assert entity._zone_name == "L-8 DEMO Strefa 1"
 
     info = entity.device_info
-    assert info["identifiers"] == {(const.DOMAIN, f"{_UDID}_101")}
-    assert info["name"] == "L-8 DEMO Strefa 1"
+    assert info.identifiers == {(const.DOMAIN, f"{_UDID}_101")}
+    assert info.name == "L-8 DEMO Strefa 1"
     # A zone is a logical part of the controller: it is a child device naming
     # the controller's device as its parent, and it carries no hardware
     # identity of its own. The frontend shows the parent's manufacturer, model
     # and firmware.
-    assert info["parent_device_id"] == "controller-device"
-    assert "via_device_id" not in info
-    assert "manufacturer" not in info
-    assert "sw_version" not in info
-    assert "model" not in info
+    assert info.parent_device_id == "controller-device"
+    assert info.via_device_id is UNDEFINED
+    assert info.manufacturer is UNDEFINED
+    assert info.sw_version is UNDEFINED
+    assert info.model is UNDEFINED
+    # Those three are the whole device description Home Assistant registers.
+    assert set(info.as_dict()) == {"identifiers", "name", "parent_device_id"}
 
 
 @pytest.mark.parametrize(("module_name", "class_name"), PLATFORMS, ids=_PLATFORM_IDS)
@@ -808,15 +848,15 @@ def test_unzoned_entity_stays_on_the_controller_device(
     assert entity._zone_name is None
 
     info = entity.device_info
-    assert info["identifiers"] == {(const.DOMAIN, _UDID)}
-    assert info["name"] == _HUB
-    assert info["manufacturer"] == const.MANUFACTURER
+    assert info.identifiers == {(const.DOMAIN, _UDID)}
+    assert info.name == _HUB
+    assert info.manufacturer == const.MANUFACTURER
     # The controller's own device reports the model and the firmware the API's
     # descriptor carries, so it has both a heading and a version.
-    assert info["sw_version"] == _TECH_FIRMWARE
-    assert info["model"] == _TECH_MODEL
+    assert info.sw_version == _TECH_FIRMWARE
+    assert info.model == _TECH_MODEL
     # The controller is the top of this integration's device tree.
-    assert "via_device_id" not in info
+    assert info.via_device_id is UNDEFINED
 
 
 @pytest.mark.parametrize(("module_name", "class_name"), PLATFORMS, ids=_PLATFORM_IDS)
@@ -834,9 +874,9 @@ def test_zone_entity_falls_back_to_the_hub_title(
     assert entity._zone_name == _HUB
 
     info = entity.device_info
-    assert info["identifiers"] == {(const.DOMAIN, f"{_UDID}_101")}
-    assert info["name"] == _HUB
-    assert info["parent_device_id"] == "controller-device"
+    assert info.identifiers == {(const.DOMAIN, f"{_UDID}_101")}
+    assert info.name == _HUB
+    assert info.parent_device_id == "controller-device"
 
 
 @pytest.mark.parametrize(

@@ -4,7 +4,10 @@ These run against a real Home Assistant, because the behaviour under test is
 Home Assistant's: its coordinator logs the transition to unreachable once and
 the recovery once, and marks the entities unavailable in between -- but only for
 failures raised as ``UpdateFailed``. Anything else takes the unexpected-error
-path, which logs a traceback on every poll.
+path, which logs a traceback on every poll. A controller that cannot be reached
+at all is raised as ``UpdateFailedUnreachable``, which the coordinator logs at
+info level on the first failure rather than at error level; an API that answers
+with an error keeps the error-level line.
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ import logging
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+from aiohttp import ClientConnectionError
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -30,11 +34,20 @@ from homeassistant.const import CONF_NAME, CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.update_coordinator import (
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 
 _LOGGER_NAME = "custom_components.tech"
 
 _MODULE = {"id": 1, "name": "L-8 DEMO", "udid": "a" * 32, "version": "3.0.14"}
 _PAYLOAD = {"zones": {}, "tiles": {}, "menus": {}}
+# What Home Assistant's coordinator logs on the first failure of each kind: the
+# info-level one for a controller it cannot reach, the error-level one for an
+# API that answered with an error.
+_UNREACHABLE_LINE = "tech is unavailable"
+_FAILED_LINE = "Error fetching tech data"
 
 
 async def _coordinator(hass: HomeAssistant, module_data: AsyncMock) -> TechCoordinator:
@@ -67,7 +80,9 @@ async def test_the_unreachable_transition_is_logged_once_and_the_recovery_once(
 
     Polling continues while the controller is unreachable, so logging every
     attempt would flood the log with the same line; Home Assistant logs the
-    transition instead, which is what this pins.
+    transition instead, which is what this pins. Since the failure is an
+    ``UpdateFailedUnreachable``, that line is the info-level "is unavailable"
+    one the log-when-unavailable rule asks for, not an error.
     """
     caplog.set_level(logging.INFO, logger=_LOGGER_NAME)
     coordinator = await _coordinator(hass, AsyncMock(return_value=_PAYLOAD))
@@ -76,14 +91,16 @@ async def test_the_unreachable_transition_is_logged_once_and_the_recovery_once(
     assert coordinator.last_update_success
 
     coordinator.api.module_data = AsyncMock(
-        side_effect=TechError(503, "Service Unavailable")
+        side_effect=ClientConnectionError("Connection reset by peer")
     )
     await coordinator.async_refresh()
     await coordinator.async_refresh()
     await coordinator.async_refresh()
 
     assert not coordinator.last_update_success
-    assert caplog.text.count("Error fetching tech data") == 1
+    assert isinstance(coordinator.last_exception, UpdateFailedUnreachable)
+    assert caplog.text.count(_UNREACHABLE_LINE) == 1
+    assert _FAILED_LINE not in caplog.text
     assert "recovered" not in caplog.text
 
     coordinator.api.module_data = AsyncMock(return_value=_PAYLOAD)
@@ -95,6 +112,34 @@ async def test_the_unreachable_transition_is_logged_once_and_the_recovery_once(
     await coordinator.async_shutdown()
 
 
+async def test_an_api_error_keeps_the_error_level_transition_line(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """An API that answered with an error is not a controller that is away.
+
+    The request reached the eModul service and it refused it, so the failure is
+    still reported as an error rather than as the expected unavailability of a
+    controller; only a connection failure or a timeout is an
+    ``UpdateFailedUnreachable``.
+    """
+    caplog.set_level(logging.INFO, logger=_LOGGER_NAME)
+    coordinator = await _coordinator(
+        hass, AsyncMock(side_effect=TechError(503, "Service Unavailable"))
+    )
+
+    await coordinator.async_refresh()
+    await coordinator.async_refresh()
+    await coordinator.async_refresh()
+
+    assert not coordinator.last_update_success
+    assert isinstance(coordinator.last_exception, UpdateFailed)
+    assert not isinstance(coordinator.last_exception, UpdateFailedUnreachable)
+    assert caplog.text.count(_FAILED_LINE) == 1
+    assert _UNREACHABLE_LINE not in caplog.text
+
+    await coordinator.async_shutdown()
+
+
 async def test_a_timeout_is_an_unreachable_controller_not_an_unexpected_error(
     hass: HomeAssistant, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -102,7 +147,8 @@ async def test_a_timeout_is_an_unreachable_controller_not_an_unexpected_error(
 
     A timeout used to escape the coordinator's error handling and be logged as
     an unexpected error with a traceback on every poll; it is now the same
-    "cannot reach it right now" failure as an API error.
+    "cannot reach it right now" failure as a connection error, logged once at
+    info level.
     """
     caplog.set_level(logging.INFO, logger=_LOGGER_NAME)
     coordinator = await _coordinator(hass, AsyncMock(side_effect=TimeoutError()))
@@ -110,7 +156,9 @@ async def test_a_timeout_is_an_unreachable_controller_not_an_unexpected_error(
     await coordinator.async_refresh()
 
     assert not coordinator.last_update_success
-    assert caplog.text.count("Error fetching tech data") == 1
+    assert isinstance(coordinator.last_exception, UpdateFailedUnreachable)
+    assert caplog.text.count(_UNREACHABLE_LINE) == 1
+    assert _FAILED_LINE not in caplog.text
     assert "Unexpected error" not in caplog.text
 
     await coordinator.async_shutdown()

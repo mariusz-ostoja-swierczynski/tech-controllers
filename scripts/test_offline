@@ -4,6 +4,12 @@
 # runner's dependencies.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# `uv run` honours an ambient UV_PYTHON, and a shell entered from another
+# devenv can leave it pointing at that project's (older) interpreter. Pin this
+# project's venv when it exists; CI has no .devenv and falls back to discovery.
+if [[ -x "$PWD/.devenv/state/venv/bin/python" ]]; then
+  export UV_PYTHON="$PWD/.devenv/state/venv/bin/python"
+fi
 export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
 # Load the complete HA stubs before modules with smaller, partial stubs.
 test_paths=(tests/test_platform_device_info.py)
