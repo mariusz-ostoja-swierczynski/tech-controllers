@@ -16,7 +16,11 @@ import time
 from typing import Any
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import (
+    area_registry as ar,
+    entity_registry as er,
+    label_registry as lr,
+)
 from homeassistant.helpers.entity_registry import (
     RegistryEntry,
     RegistryEntryDisabler,
@@ -172,10 +176,27 @@ async def async_restore(
     fields: dict[str, Any] = {
         "name": record.get("name"),
         "icon": record.get("icon"),
-        "area_id": record.get("area_id"),
-        "labels": set(record.get("labels") or ()),
         "aliases": list(record.get("aliases") or ()),
     }
+    # Home Assistant refuses to set an area, or to add a label, that no longer
+    # exists. The record outlives both, so a deleted one is dropped here rather
+    # than failing the whole restore: the entity still comes back with its id,
+    # name, icon and flags.
+    area_id = record.get("area_id")
+    if area_id is not None:
+        if ar.async_get(hass).async_get_area(area_id) is None:
+            _LOGGER.debug(
+                "Dropping the deleted area %s of %s", area_id, row.entity_id
+            )
+        else:
+            fields["area_id"] = area_id
+    labels = set(record.get("labels") or ())
+    if missing := lr.async_get_missing_label_ids(hass, labels):
+        _LOGGER.debug(
+            "Dropping %s deleted label(s) of %s", len(missing), row.entity_id
+        )
+        labels -= missing
+    fields["labels"] = labels
     for field, enum in (
         ("disabled_by", RegistryEntryDisabler),
         ("hidden_by", RegistryEntryHider),
