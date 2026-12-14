@@ -118,7 +118,7 @@ MODULE_DATA_CACHE_TTL: Final = SCAN_INTERVAL.total_seconds()
 # (or to a branch in binary_sensor's async_setup_entry). Unknown tile types
 # are silently dropped, so adding a new type means adding a builder too.
 TYPE_TEMPERATURE = 1  # Wired/wireless temperature sensor (zone-attached)
-TYPE_FIRE_SENSOR = 2  # Smoke/fire alarm input -- "firingUp" boolean
+TYPE_FIRE_SENSOR = 2  # Flame sensor -- ``workingStatus`` + brightness ``value``
 TYPE_WIDGET = 6  # Universal "status with widgets" tile (carries widget1+widget2)
 TYPE_RELAY = 11  # Generic on/off relay (Pompa CO, Pompa CWU, Podajnik...)
 TYPE_ADDITIONAL_PUMP = 21  # Aux pump tile -- txtId is a status string, not a label
@@ -130,6 +130,13 @@ TYPE_DISINFECTION = 32  # Anti-Legionella cycle -- ``percentage`` + status txtId
 TYPE_TEXT = 40  # Text/status tile (statusId + headerId, no numeric value)
 TYPE_SW_VERSION = 50  # Carries controllerName + version (used for device_info)
 TYPE_OPEN_THERM = 252  # OpenTherm boiler -- carries 4-5 sub-temperature values
+
+# A TYPE_FIRE_SENSOR tile reports the flame brightness as a small integer in
+# ``params.value`` (roughly 5-27 while a pellet boiler burns). eModul shows it
+# on the tile as "Flame brightness" multiplied by 82 -- e.g. a raw 11 is shown
+# as 902 and a raw 27 as 2214 -- so the sensor publishes the same figure.
+FLAME_BRIGHTNESS_FACTOR = 82
+TXT_ID_FLAME_BRIGHTNESS = 310  # "Flame brightness" / "Jasność płomienia"
 
 # ---------------------------------------------------------------------------
 # Widget subtypes  (``params.widgetN.type`` inside TYPE_WIDGET tiles)

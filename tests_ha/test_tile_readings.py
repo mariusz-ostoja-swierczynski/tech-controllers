@@ -116,6 +116,49 @@ async def test_a_valves_opening_follows_the_payload(
     assert after.state == "10"
 
 
+async def test_the_flame_brightness_follows_the_payload_on_emoduls_scale(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fire-sensor tile's ``value`` is published as eModul shows it.
+
+    eModul labels the reading "Flame brightness" and shows the raw value
+    multiplied by 82: a raw 11 is shown as 902.
+    """
+    payload = _payload("pellet")
+    entry = await _set_up(hass, monkeypatch, payload)
+
+    brightness = _entity_in(hass, entry, "_1016_tile_flame_brightness")
+    before = hass.states.get(brightness)
+    assert before is not None
+    assert before.state == str(54 * 82)
+
+    tile = next(tile for tile in payload["tiles"] if tile["id"] == 1016)
+    tile["params"]["value"] = 11
+
+    await _poll(hass, entry)
+
+    after = hass.states.get(brightness)
+    assert after is not None
+    assert after.state == "902"
+
+
+async def test_a_fire_sensor_without_a_value_gets_no_brightness_entity(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fire-sensor tile that carries no ``value`` adds no empty sensor."""
+    payload = _payload("pellet")
+    tile = next(tile for tile in payload["tiles"] if tile["id"] == 1016)
+    del tile["params"]["value"]
+    entry = await _set_up(hass, monkeypatch, payload)
+
+    registry = er.async_get(hass)
+    assert not [
+        row
+        for row in er.async_entries_for_config_entry(registry, entry.entry_id)
+        if row.unique_id.endswith("_tile_flame_brightness")
+    ]
+
+
 @pytest.mark.parametrize("fixture", _CARRIERS)
 async def test_every_tile_sensor_publishes_the_reading_it_reads(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, fixture: str

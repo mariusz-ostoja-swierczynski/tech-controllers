@@ -56,8 +56,8 @@ _EXPECTED = {
     # and the compact diagnostic, and the problem indicator is a binary sensor.
     "l12": {"binary_sensor": 1, "climate": 5, "number": 5, "select": 5, "sensor": 35},
     "st521": {"binary_sensor": 65, "sensor": 84},
-    "st2801": {"binary_sensor": 3, "sensor": 8},
-    "pellet": {"binary_sensor": 4, "sensor": 12},
+    "st2801": {"binary_sensor": 3, "sensor": 9},
+    "pellet": {"binary_sensor": 4, "sensor": 13},
     # The live demo account's current controllers. They were downloaded from
     # the eModul API and are kept unchanged, so the tests cover the real
     # installation, zones-controller and solar payload shapes.
@@ -79,7 +79,7 @@ _EXPECTED = {
         "select": 8,
         "sensor": 69,
     },
-    "demo_pellet": {"binary_sensor": 4, "sensor": 12},
+    "demo_pellet": {"binary_sensor": 4, "sensor": 13},
     "demo_solar": {"binary_sensor": 1, "sensor": 5},
     # Issue-provided dumps, sanitized: the controller name, mainControllerId
     # and any menu passwords are removed or redacted before they are committed.
@@ -89,12 +89,12 @@ _EXPECTED = {
         "button": 18,
         "number": 112,
         "select": 27,
-        "sensor": 12,
+        "sensor": 13,
         "switch": 38,
     },
     "st534g_user": {"binary_sensor": 3, "sensor": 4},
     "i3_plus_user": {"binary_sensor": 13, "sensor": 28},
-    "st9721_user": {"binary_sensor": 9, "sensor": 15},
+    "st9721_user": {"binary_sensor": 9, "sensor": 16},
     "i1_cwu_user": {"binary_sensor": 2, "sensor": 10},
     "i3_plus_solar_user": {"binary_sensor": 12, "sensor": 16},
 }
@@ -127,7 +127,7 @@ async def test_a_platform_never_claims_the_same_unique_id_twice(
     await set_up(hass, "pellet", monkeypatch)
 
     assert "does not generate unique IDs" not in caplog.text
-    assert entity_counts(hass) == {"binary_sensor": 4, "sensor": 12}
+    assert entity_counts(hass) == {"binary_sensor": 4, "sensor": 13}
 
 
 @pytest.mark.parametrize(
