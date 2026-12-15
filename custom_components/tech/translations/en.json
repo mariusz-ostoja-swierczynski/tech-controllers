@@ -148,6 +148,20 @@
           "description": "0 keeps the temperature until changed; 1-1440 limits it to that many minutes."
         }
       }
+    },
+    "set_weekly_schedule": {
+      "name": "Set weekly schedule",
+      "description": "Sets the on periods of a weekly on/off schedule from the controller menu for the chosen days.",
+      "fields": {
+        "days": {
+          "name": "Days",
+          "description": "Weekdays to change."
+        },
+        "periods": {
+          "name": "Periods",
+          "description": "On periods as HH:MM-HH:MM on whole hours. An empty list switches the days off."
+        }
+      }
     }
   },
   "entity": {
@@ -212,7 +226,31 @@
       "zone_schedule_select": {
         "name": "Schedule"
       }
+    },
+    "water_heater": {
+      "dhw_heat_pump": {
+        "state": {
+          "off": "Off",
+          "heat_pump": "Heat pump (Normal)",
+          "performance": "Heat pump + heater (Party)",
+          "electric": "Heater",
+          "legionella": "Legionella"
+        }
+      }
     }
   },
-  "title": "Tech Controllers"
+  "title": "Tech Controllers",
+  "selector": {
+    "weekday": {
+      "options": {
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday",
+        "sunday": "Sunday"
+      }
+    }
+  }
 }

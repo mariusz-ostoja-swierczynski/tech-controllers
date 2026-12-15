@@ -38,3 +38,31 @@ set_zone_constant:
           step: 1
           unit_of_measurement: "min"
           mode: box
+
+set_weekly_schedule:
+  target:
+    entity:
+      integration: tech
+      domain: binary_sensor
+  fields:
+    days:
+      required: true
+      example: '["monday", "tuesday", "wednesday", "thursday", "friday"]'
+      selector:
+        select:
+          multiple: true
+          translation_key: weekday
+          options:
+            - monday
+            - tuesday
+            - wednesday
+            - thursday
+            - friday
+            - saturday
+            - sunday
+    periods:
+      required: true
+      example: '["01:00-06:00", "13:00-15:00"]'
+      selector:
+        text:
+          multiple: true

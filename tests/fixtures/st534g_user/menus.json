@@ -1,0 +1,894 @@
+{
+ "MU": {
+  "status": "success",
+  "data": {
+   "elements": [
+    {
+     "menuType": "MU",
+     "type": 0,
+     "id": 0,
+     "parentId": 0,
+     "access": true,
+     "txtId": 1116,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "description": "Element gruping menu"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 11,
+     "id": 10541,
+     "parentId": 0,
+     "access": true,
+     "txtId": 820,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "value": 1,
+      "default": 1,
+      "options": [
+       {
+        "value": 1,
+        "txtId": 0
+       },
+       {
+        "value": 5,
+        "txtId": 0
+       },
+       {
+        "value": 2,
+        "txtId": 0
+       },
+       {
+        "value": 10,
+        "txtId": 0
+       }
+      ],
+      "description": "Radio button control"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 1,
+     "id": 10589,
+     "parentId": 0,
+     "access": true,
+     "txtId": 2835,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "value": 39,
+      "min": 30,
+      "max": 65,
+      "format": 1,
+      "default": 50,
+      "description": "Number value control"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 0,
+     "id": 30044,
+     "parentId": 0,
+     "access": true,
+     "txtId": 1448,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "description": "Element gruping menu"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 10,
+     "id": 10567,
+     "parentId": 30044,
+     "access": true,
+     "txtId": 1689,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "value": 1,
+      "default": 0,
+      "description": "On/Off control"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11570,
+     "parentId": 30044,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 1,
+      "prevObjId": 11569,
+      "nextObjId": 11571,
+      "value": 24638,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11571,
+     "parentId": 30044,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 2,
+      "prevObjId": 11570,
+      "nextObjId": 11572,
+      "value": 24638,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11572,
+     "parentId": 30044,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 3,
+      "prevObjId": 11571,
+      "nextObjId": 11573,
+      "value": 24638,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11573,
+     "parentId": 30044,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 4,
+      "prevObjId": 11572,
+      "nextObjId": 11574,
+      "value": 24638,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11574,
+     "parentId": 30044,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 5,
+      "prevObjId": 11573,
+      "nextObjId": 11575,
+      "value": 24638,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11575,
+     "parentId": 30044,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 6,
+      "prevObjId": 11574,
+      "nextObjId": 11569,
+      "value": 123006,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11569,
+     "parentId": 30044,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 0,
+      "prevObjId": 11575,
+      "nextObjId": 11570,
+      "value": 123006,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 0,
+     "id": 30053,
+     "parentId": 0,
+     "access": true,
+     "txtId": 6825,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "description": "Element gruping menu"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 10,
+     "id": 13090,
+     "parentId": 30053,
+     "access": true,
+     "txtId": 1689,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "value": 0,
+      "default": 0,
+      "description": "On/Off control"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 14090,
+     "parentId": 30053,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 1,
+      "prevObjId": 14089,
+      "nextObjId": 14091,
+      "value": 0,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 14091,
+     "parentId": 30053,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 2,
+      "prevObjId": 14090,
+      "nextObjId": 14092,
+      "value": 0,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 14092,
+     "parentId": 30053,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 3,
+      "prevObjId": 14091,
+      "nextObjId": 14093,
+      "value": 0,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 14093,
+     "parentId": 30053,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 4,
+      "prevObjId": 14092,
+      "nextObjId": 14094,
+      "value": 0,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 14094,
+     "parentId": 30053,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 5,
+      "prevObjId": 14093,
+      "nextObjId": 14095,
+      "value": 0,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 14095,
+     "parentId": 30053,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 6,
+      "prevObjId": 14094,
+      "nextObjId": 14089,
+      "value": 0,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 14089,
+     "parentId": 30053,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 0,
+      "prevObjId": 14095,
+      "nextObjId": 14090,
+      "value": 0,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 10625,
+     "parentId": 30053,
+     "access": false,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": -1,
+      "prevObjId": 0,
+      "nextObjId": 0,
+      "value": 0,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 0,
+     "id": 30063,
+     "parentId": 0,
+     "access": true,
+     "txtId": 575,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "description": "Element gruping menu"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 10,
+     "id": 10561,
+     "parentId": 30063,
+     "access": true,
+     "txtId": 2839,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "value": 1,
+      "default": 0,
+      "description": "On/Off control"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 0,
+     "id": 30067,
+     "parentId": 30063,
+     "access": true,
+     "txtId": 1448,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "description": "Element gruping menu"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11577,
+     "parentId": 30067,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 1,
+      "prevObjId": 11576,
+      "nextObjId": 11578,
+      "value": 4071536,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11578,
+     "parentId": 30067,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 2,
+      "prevObjId": 11577,
+      "nextObjId": 11579,
+      "value": 4071536,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11579,
+     "parentId": 30067,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 3,
+      "prevObjId": 11578,
+      "nextObjId": 11580,
+      "value": 4071536,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11580,
+     "parentId": 30067,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 4,
+      "prevObjId": 11579,
+      "nextObjId": 11581,
+      "value": 4071536,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11581,
+     "parentId": 30067,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 5,
+      "prevObjId": 11580,
+      "nextObjId": 11582,
+      "value": 4071536,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11582,
+     "parentId": 30067,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 6,
+      "prevObjId": 11581,
+      "nextObjId": 11576,
+      "value": 3677184,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 13,
+     "id": 11576,
+     "parentId": 30067,
+     "access": true,
+     "txtId": 0,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "dayId": 0,
+      "prevObjId": 11582,
+      "nextObjId": 11577,
+      "value": 3677184,
+      "default": 0,
+      "noZones": 24,
+      "daySubtitles": 1,
+      "description": "Weekly control - on/off"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 46,
+     "id": 13084,
+     "parentId": 0,
+     "access": true,
+     "txtId": 4750,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "noCols": 4,
+      "noRows": 1,
+      "colsDef": [
+       4686,
+       4687,
+       392,
+       665
+      ],
+      "rowsData": [
+       [
+        {
+         "value": 181,
+         "type": 36
+        },
+        {
+         "value": 5201,
+         "type": 36
+        },
+        {
+         "value": 4074,
+         "type": 36
+        },
+        {
+         "value": 210291,
+         "type": 36
+        }
+       ]
+      ],
+      "description": "Data table with different rows"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 46,
+     "id": 13085,
+     "parentId": 0,
+     "access": true,
+     "txtId": 4750,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "noCols": 2,
+      "noRows": 12,
+      "colsDef": [
+       392,
+       4679
+      ],
+      "rowsData": [
+       [
+        {
+         "value": 1010,
+         "type": 18
+        },
+        {
+         "value": 23857,
+         "type": 36
+        }
+       ],
+       [
+        {
+         "value": 1011,
+         "type": 18
+        },
+        {
+         "value": 19298,
+         "type": 36
+        }
+       ],
+       [
+        {
+         "value": 1012,
+         "type": 18
+        },
+        {
+         "value": 24389,
+         "type": 36
+        }
+       ],
+       [
+        {
+         "value": 1013,
+         "type": 18
+        },
+        {
+         "value": 21174,
+         "type": 36
+        }
+       ],
+       [
+        {
+         "value": 1014,
+         "type": 18
+        },
+        {
+         "value": 21731,
+         "type": 36
+        }
+       ],
+       [
+        {
+         "value": 1015,
+         "type": 18
+        },
+        {
+         "value": 14345,
+         "type": 36
+        }
+       ],
+       [
+        {
+         "value": 1016,
+         "type": 18
+        },
+        {
+         "value": 14732,
+         "type": 36
+        }
+       ],
+       [
+        {
+         "value": 1017,
+         "type": 18
+        },
+        {
+         "value": 10725,
+         "type": 36
+        }
+       ],
+       [
+        {
+         "value": 1018,
+         "type": 18
+        },
+        {
+         "value": 16611,
+         "type": 36
+        }
+       ],
+       [
+        {
+         "value": 1019,
+         "type": 18
+        },
+        {
+         "value": 18088,
+         "type": 36
+        }
+       ],
+       [
+        {
+         "value": 1020,
+         "type": 18
+        },
+        {
+         "value": 21263,
+         "type": 36
+        }
+       ],
+       [
+        {
+         "value": 1021,
+         "type": 18
+        },
+        {
+         "value": 23992,
+         "type": 36
+        }
+       ]
+      ],
+      "description": "Data table with different rows"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 46,
+     "id": 13086,
+     "parentId": 0,
+     "access": true,
+     "txtId": 156,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "noCols": 6,
+      "noRows": 1,
+      "colsDef": [
+       2584,
+       1383,
+       3065,
+       1042,
+       575,
+       1323
+      ],
+      "rowsData": [
+       [
+        {
+         "value": 1601,
+         "type": 37
+        },
+        {
+         "value": 5843,
+         "type": 3
+        },
+        {
+         "value": 0,
+         "type": 3
+        },
+        {
+         "value": 1065,
+         "type": 3
+        },
+        {
+         "value": 3100,
+         "type": 3
+        },
+        {
+         "value": 716,
+         "type": 7
+        }
+       ]
+      ],
+      "description": "Data table with different rows"
+     },
+     "duringChange": "f"
+    },
+    {
+     "menuType": "MU",
+     "type": 10,
+     "id": 10544,
+     "parentId": 0,
+     "access": true,
+     "txtId": 233,
+     "wikiTxtId": 0,
+     "iconId": 0,
+     "params": {
+      "value": 0,
+      "default": 0,
+      "description": "On/Off control"
+     },
+     "duringChange": "f"
+    }
+   ]
+  }
+ }
+}

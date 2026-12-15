@@ -3,8 +3,8 @@
 import logging
 from typing import Any
 
-from homeassistant.components.number import NumberEntity, NumberMode
-from homeassistant.const import EntityCategory
+from homeassistant.components.number import NumberDeviceClass, NumberEntity, NumberMode
+from homeassistant.const import EntityCategory, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -19,6 +19,7 @@ from .const import (
     MENU_DEPTH_REGISTRATION_LIMIT,
     MENU_ITEM_TYPE_UNIVERSAL_VALUE,
     MENU_ITEM_TYPE_VALUE,
+    MENU_TEMPERATURE_TXT_IDS,
     UDID,
     VALUE_FORMAT_TENTH,
 )
@@ -157,6 +158,9 @@ class MenuNumberEntity(
         self._format = params.get("format", 1)
 
         self._attr_mode = NumberMode.BOX
+        if item.get("txtId") in MENU_TEMPERATURE_TXT_IDS:
+            self._attr_device_class = NumberDeviceClass.TEMPERATURE
+            self._attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
 
         # ``_attr_has_entity_name = True`` lets HA prepend the device name; the
         # entity name itself is the menu label only.
