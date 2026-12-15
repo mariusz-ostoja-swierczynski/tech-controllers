@@ -720,9 +720,24 @@ class Tech:
                 path = f"users/{self.user_id}/modules/{module_udid}/menu/{menu_type}/"
                 result = await self.get(path)
                 elements = result.get("data", {}).get("elements")
+                if elements is None and menu_type in by_tree:
+                    # A tree that has answered before and now comes back empty
+                    # is a passing fault on the eModul side, not a tree the
+                    # account may not read. It keeps its last items and is asked
+                    # again on the next poll: skipping it for an hour would leave
+                    # its items unreported for longer than REMOVAL_MISSES, and
+                    # the integration would remove every entity built from it.
+                    _LOGGER.debug(
+                        "Menu tree %s answered without elements; keeping its "
+                        "last items: %s",
+                        menu_type,
+                        result,
+                    )
+                    items.update(by_tree[menu_type])
+                    state["fetch_failed"] = True
+                    continue
                 if elements is None:
                     refused[menu_type] = time.monotonic()
-                    by_tree.pop(menu_type, None)
                     # A tree the account may not read can answer with a message
                     # rather than elements -- "missing items in MP menu" is what
                     # it says for a manufacturer tree -- which is worth seeing in
